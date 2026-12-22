@@ -59,10 +59,13 @@ export default function Method() {
             </p>
           </div>
           <div className="fact">
-            <h4>What nobody did</h4>
+            <h4>One real setup, and what nobody did</h4>
             <p>
-              No agent created an account, logged in, created an OAuth app or sent one for review. Those steps need a
-              human identity. So every console step is Documented at best, and no review time is first-hand.
+              For GitHub, a human signed in and a browser agent registered a real OAuth app, built a Composio auth
+              config on it and saw one connected account turn Active. The human handled the secret and the consent
+              screen. See probes p10 to p12 in the <Link href="/g/github">GitHub guide</Link>. For the other apps no
+              one created an app, and nothing was sent for review. So their console steps are Documented at best, and
+              no review time is first-hand.
             </p>
           </div>
         </div>

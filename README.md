@@ -21,7 +21,7 @@ Take-home for Composio, APM Integrations.
 |---|---|---|
 | Library | `/` | 8 researched guides, easiest first, with the four headline numbers on each card |
 | Guide | `/g/[slug]` | Verdict, time and cost, phased steps with an owner per step, blockers, requirements, nuances, OAuth facts, probe log, open points, corrections, sources |
-| Live generation | `/new?q=...` | Type any app name or website. An agent researches it and writes the guide while you watch. The guide gets its own shareable URL |
+| Live generation | `/new?q=...` | Type any app name or website. An agent researches it and writes the guide while you watch. On the live site the guide opens in your browser tab (see limitations) |
 | How we check | `/method` | What was tested, what a second agent re-checked, what it corrected, what is still open |
 | Share and hand-off | buttons on each guide | Copy link, copy as Markdown, copy a brief for your own coding agent, JSON at `/api/guides/[slug]` |
 
@@ -70,7 +70,7 @@ Four levels: `tested` (an agent ran the request), `documented` (the provider's o
 - Every evidence reference must match a real source or probe id. If one does not, the server rejects the draft and the agent fixes it.
 
 **5. "Attempt as much setup as practical" became read-only probes.**
-An agent cannot create a provider account in good faith: that needs a human identity, 2FA and terms acceptance. Without an account, an agent can still put real questions to the provider's public endpoints. It fetches the discovery document, calls the authorize URL with a fake client id, posts fake values to the token URL, tries a registration path, and sees if the console needs a login. That gave 65 tested facts across the 8 guides (for example: Notion's hosted MCP server supports dynamic client registration; LinkedIn's discovery document lists no PKCE methods; Salesforce advertises a registration endpoint that answers 401).
+An agent cannot create a provider account in good faith: that needs a human identity, 2FA and terms acceptance. Without an account, an agent can still put real questions to the provider's public endpoints. It fetches the discovery document, calls the authorize URL with a fake client id, posts fake values to the token URL, tries a registration path, and sees if the console needs a login. Later I did one full setup with a human (see "First-hand test"). The probes gave 65 tested facts across the 8 guides (for example: Notion's hosted MCP server supports dynamic client registration; LinkedIn's discovery document lists no PKCE methods; Salesforce advertises a registration endpoint that answers 401).
 
 **6. A second agent re-checks a sample, and the corrections stay visible.**
 For 4 guides a separate agent picked the claims that hurt most if wrong, opened the sources again and re-ran probes. Result: 38 claims checked, 30 confirmed, 7 corrected, 1 could not be verified. Examples of what it fixed:
@@ -102,7 +102,7 @@ I gave the brief and my solution to a second research agent and asked it to judg
 
 A second research pass listed the problems developers report. Three of its points shaped the build. Developers complain about silence more than slowness, so each guide has a "Where are you" tracker that counts the days since you submitted against the guide's wait figure. Reported waits run longer than provider figures, so the agent gives both and labels each. Review rules change within months, so each guide shows a freshness window by gate: 30 days for gated apps, 60 for conditional review, 90 for open ones.
 
-One finding stays open: no real provider app was created end to end. That needs a human login. It is the first item under "next".
+The last finding was that no real provider app had been created end to end. I then did it for GitHub with a human login. See "First-hand test" below.
 
 ## Three ways to read a guide
 
@@ -202,16 +202,16 @@ Not tested: a tool call, a token refresh, a GitHub App, and an organization with
 - **The Claude version of the agent (`lib/agent.ts`) was never run.** It is in the repo and type-checks, but all live tests used Mistral. Treat it as unverified.
 - **Pages that need JavaScript go through a public reader service** (`r.jina.ai`) as a fallback. Only public doc URLs are sent. Set `GUIDE_READER=off` to disable it.
 - **Live runs are single-pass.** The live agent has about 3 minutes and no second checker. The server audit catches unsupported citations, not wrong reading of a page it did open.
-- **The model can still misjudge "who".** Agent, You or Both is a judgment call. I told the agent to be conservative. I did not run the steps with a real browser agent.
+- **The model can still misjudge "who".** Agent, You or Both is a judgment call. I told the agent to be conservative. Only the GitHub steps were run with a real browser agent.
 - **Rate limit for the demo is in memory** (20 live runs per hour per server instance). A real product needs a shared counter and login.
 - **The Composio directory is a snapshot** of `docs.composio.dev/toolkits/managed-auth` taken on 22 Dec 2026 (`data/toolkits.json`).
 
 ## What I would build next
 
-1. **Repeat the real setup on a provider with a review.** The GitHub test below had no approval wait. Slack or Google would give a first-hand review time.
+1. **Repeat the real setup on a provider with a review.** The GitHub test above had no approval wait. Slack or Google would give a first-hand review time.
 2. **Build the 100 from Composio's catalog, not from a list of famous apps.** The catalog has 1,089 OAuth toolkits; 930 have no managed app. The managed 159 need one generated verdict each. The other 930 need the full guide, starting with the most-used. A run costs about 2 minutes and needs no human until the review sample.
 3. **Store claims as rows and check the quote.** Each claim keeps its source URL and the sentence that supports it. A nightly job fetches the page and checks the sentence is still there. The health metric is the share of live claims verified inside their freshness window, with a target of 95%.
-4. **Flag Composio's two callback URLs.** The auth config page gives the v3 callback. The Gmail, Shopify and Salesforce toolkit pages still give the v1 one. A public issue (ComposioHQ/composio#2999, Xero) shows a developer who registered the displayed URI and still got `Invalid redirect_uri`. The guide prints the toolkit page's value and names both. The docs should name one.
+4. **Flag Composio's two callback URLs.** Composio's docs name the v3 callback. The Gmail, Shopify and Salesforce toolkit pages give the v1 one, and so did the dashboard form and the real request in my GitHub test. A public issue (ComposioHQ/composio#2999, Xero) shows a developer who registered the displayed URI and still got `Invalid redirect_uri`. The guide prints the toolkit page's value and names both. The docs should name one.
 5. **Collect real approval times** from developers who used a guide. No provider doc has that number.
 6. **Per-tool scopes.** Composio can recommend scopes per tool. A guide should map "this tool needs scope X, the managed app covers Y".
 
