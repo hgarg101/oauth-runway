@@ -1,6 +1,6 @@
 import type { Guide } from "./schema";
 import { GuideDraft, danglingRefs, guideDraftJsonSchema } from "./validate";
-import { assertPublicHttps, runProbe, type ProbeResult } from "./probe";
+import { assertPublicHttps, readCapped, runProbe, type ProbeResult } from "./probe";
 import { buildGuide, normUrl, systemPrompt, type AgentEvent } from "./agent";
 
 // The live agent on Mistral. Same job, same audit, different plumbing:
@@ -151,7 +151,7 @@ async function readerFallback(url: string): Promise<string | null> {
       await drop(res);
       return null;
     }
-    const text = (await res.text()).trim();
+    const text = (await readCapped(res, 1_500_000)).trim();
     return text.length >= 400 ? text : null;
   } catch {
     return null;
@@ -197,7 +197,7 @@ async function openDirect(raw: string): Promise<{ ok: boolean; text: string; fin
         await drop(res);
         return { ok: false, text: `Not a text page (${ct}).`, finalUrl: url };
       }
-      const body = (await res.text()).slice(0, 1_500_000);
+      const body = await readCapped(res, 1_500_000);
       const text = ct.includes("html") ? htmlToText(body) : body;
       if (text.length < 400) {
         return { ok: false, text: "The page has almost no text without JavaScript. Use the search snippets or another URL (try adding .md).", finalUrl: url };

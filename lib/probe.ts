@@ -25,6 +25,31 @@ function isPrivate(ip: string): boolean {
   );
 }
 
+/**
+ * Read at most `max` bytes of a response as text, then close it.
+ * `res.text()` reads the whole body first. On a fast server network a large file can fill memory in seconds.
+ */
+export async function readCapped(res: Response, max: number): Promise<string> {
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let out = "";
+  let n = 0;
+  try {
+    while (n < max) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      n += value.byteLength;
+      out += dec.decode(value, { stream: true });
+    }
+  } finally {
+    try {
+      await reader.cancel();
+    } catch {}
+  }
+  return out;
+}
+
 /** Throws a short reason when a URL must not be requested from the server. */
 export async function assertPublicHttps(raw: string): Promise<URL> {
   const u = new URL(raw);
@@ -66,7 +91,7 @@ export async function runProbe(
     });
     let text = "";
     if (method !== "HEAD") {
-      text = (await res.text()).slice(0, 6000);
+      text = (await readCapped(res, 60_000)).slice(0, 6000);
     }
     clearTimeout(timer);
     const loc = res.headers.get("location");
