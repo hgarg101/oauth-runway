@@ -22,59 +22,65 @@ export function LiveRun() {
     const t0 = Date.now();
     const tick = setInterval(() => setSecs(Math.round((Date.now() - t0) / 1000)), 1000);
     (async () => {
+      const fail = (text: string) => {
+        setEvents((e) => [...e, { type: "error", text }]);
+        setState("error");
+      };
+      const finish = (to: string) => {
+        setState("done");
+        setTimeout(() => router.push(to), 900);
+      };
       try {
         const res = await fetch("/api/generate", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ query: q, force }),
         });
-        if (!res.ok || !res.body) {
-          const j = await res.json().catch(() => ({}));
-          setEvents((e) => [...e, { type: "error", text: j.error ?? `The server answered ${res.status}.` }]);
-          setState("error");
-          return;
+        const start = (await res.json().catch(() => ({}))) as { id?: string; existing?: string; name?: string; error?: string };
+        if (start.existing) {
+          setEvents([{ type: "status", text: `A guide for ${start.name} is already in the library.` }]);
+          return finish(`/g/${start.existing}`);
         }
-        const reader = res.body.getReader();
-        const dec = new TextDecoder();
-        let buf = "";
-        let finished = false;
-        for (;;) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buf += dec.decode(value, { stream: true });
-          const parts = buf.split("\n\n");
-          buf = parts.pop() ?? "";
-          for (const part of parts) {
-            const line = part.split("\n").find((l) => l.startsWith("data: "));
-            if (!line) continue;
-            const ev = JSON.parse(line.slice(6)) as Ev;
-            const unsaved = Boolean(ev.guide);
-            if (unsaved) {
-              try {
-                sessionStorage.setItem("runway:live", JSON.stringify(ev.guide));
-              } catch {}
-              ev.guide = true;
-            }
-            setEvents((e) => [...e, ev]);
+        if (!res.ok || !start.id) return fail(start.error ?? `The server answered ${res.status}.`);
+
+        // Poll for new events. A few failed polls in a row are tolerated; the run continues on the server.
+        let from = 0;
+        let misses = 0;
+        while (Date.now() - t0 < 330_000) {
+          await new Promise((r) => setTimeout(r, 2000));
+          let j: { events?: Ev[]; next?: number; state?: string; error?: string } | null = null;
+          let status = 0;
+          try {
+            const r = await fetch(`/api/generate?id=${start.id}&from=${from}`, { cache: "no-store" });
+            status = r.status;
+            j = await r.json();
+          } catch {}
+          if (status === 404) return fail(j?.error ?? "This run is no longer on the server. Please try again.");
+          if (!j || !j.events) {
+            if (++misses > 8) return fail("The server stopped answering. Please try again.");
+            continue;
+          }
+          misses = 0;
+          from = j.next ?? from + j.events.length;
+          let to = "";
+          for (const ev of j.events) {
             if (ev.type === "done" && ev.slug) {
-              finished = true;
-              setState("done");
-              const to = unsaved ? "/live" : `/g/${ev.slug}`;
-              setTimeout(() => router.push(to), 900);
-            }
-            if (ev.type === "error") {
-              finished = true;
-              setState("error");
+              if (ev.guide) {
+                try {
+                  sessionStorage.setItem("runway:live", JSON.stringify(ev.guide));
+                } catch {}
+                ev.guide = true;
+                to = "/live";
+              } else to = `/g/${ev.slug}`;
             }
           }
+          if (j.events.length) setEvents((e) => [...e, ...j!.events!]);
+          if (to) return finish(to);
+          if (j.state === "error") return setState("error");
         }
-        if (!finished) {
-          setEvents((e) => [...e, { type: "error", text: "The connection closed before the guide was ready. Please try again." }]);
-          setState("error");
-        }
+        fail("The run passed its time limit. Please try again.");
       } catch {
-        setEvents((e) => [...e, { type: "error", text: "The network connection failed. Check it and try again." }]);
-        setState("error");
+        fail("The network connection failed. Check it and try again.");
       } finally {
         clearInterval(tick);
       }
