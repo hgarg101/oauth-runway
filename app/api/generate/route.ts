@@ -5,11 +5,17 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 // A late network error in a background socket must not end the process while a run is streaming.
+const live = new Set<(e: AgentEvent) => void>();
 const g = globalThis as { __runwayGuard?: boolean };
 if (!g.__runwayGuard) {
   g.__runwayGuard = true;
   process.on("unhandledRejection", (e) => console.error("unhandledRejection", e));
   process.on("uncaughtException", (e) => console.error("uncaughtException", e));
+  for (const sig of ["SIGTERM", "SIGINT"] as const) {
+    process.on(sig, () => {
+      for (const f of live) f({ type: "error", text: `The host stopped the server (${sig}) before the run ended. Please try again.` });
+    });
+  }
 }
 export const dynamic = "force-dynamic";
 
@@ -56,8 +62,9 @@ export async function POST(req: Request) {
         }
         runs.push(now);
         const beat = setInterval(() => {
-          if (open) controller.enqueue(enc.encode(": keep-alive\n\n"));
+          if (open) controller.enqueue(enc.encode(`: keep-alive ${Math.round((Date.now() - now) / 1000)}s rss=${Math.round(process.memoryUsage().rss / 1e6)}MB\n\n`));
         }, 15000);
+        live.add(send);
         try {
           const guide = await runGuideAgent(q, send);
           if (guide) {
@@ -68,6 +75,7 @@ export async function POST(req: Request) {
             send(shared ? { type: "done", slug: guide.slug } : { type: "done", slug: guide.slug, guide });
           }
         } finally {
+          live.delete(send);
           clearInterval(beat);
         }
       } catch (e) {
