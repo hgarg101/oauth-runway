@@ -3,6 +3,14 @@ import { findGuide, saveGuide } from "@/lib/store";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
+
+// A late network error in a background socket must not end the process while a run is streaming.
+const g = globalThis as { __runwayGuard?: boolean };
+if (!g.__runwayGuard) {
+  g.__runwayGuard = true;
+  process.on("unhandledRejection", (e) => console.error("unhandledRejection", e));
+  process.on("uncaughtException", (e) => console.error("uncaughtException", e));
+}
 export const dynamic = "force-dynamic";
 
 // A small in-memory brake so a public demo link cannot run up the model bill.

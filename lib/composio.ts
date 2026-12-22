@@ -36,7 +36,10 @@ export async function toolkitFacts(slug: string | undefined): Promise<ComposioFa
   if (!slug) return null;
   try {
     const res = await fetch(`https://docs.composio.dev/toolkits/${slug}.md`, { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => {});
+      return null;
+    }
     return parseToolkitPage(slug, await res.text());
   } catch {
     return null;

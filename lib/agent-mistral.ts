@@ -73,6 +73,16 @@ async function search(query: string): Promise<{ url: string; title: string; text
   return out.slice(0, 8);
 }
 
+/**
+ * Close a response we will not read. An unread body stays open until its timeout fires, and that late abort
+ * ended the server process on Vercel about 12 s later, which cut the stream with no error.
+ */
+async function drop(res: Response): Promise<void> {
+  try {
+    await res.body?.cancel();
+  } catch {}
+}
+
 const DROP = ["script", "style", "noscript", "svg", "nav", "footer", "header"];
 const BREAK = new Set(["p", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "section", "br"]);
 
@@ -137,7 +147,10 @@ async function readerFallback(url: string): Promise<string | null> {
       signal: AbortSignal.timeout(20_000),
       headers: { accept: "text/plain", "x-return-format": "markdown" },
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      await drop(res);
+      return null;
+    }
     const text = (await res.text()).trim();
     return text.length >= 400 ? text : null;
   } catch {
@@ -171,12 +184,19 @@ async function openDirect(raw: string): Promise<{ ok: boolean; text: string; fin
       });
       const loc = res.headers.get("location");
       if (res.status >= 300 && res.status < 400 && loc) {
+        await drop(res);
         url = new URL(loc, u).toString();
         continue;
       }
-      if (!res.ok) return { ok: false, text: `The page answered HTTP ${res.status}.`, finalUrl: url };
+      if (!res.ok) {
+        await drop(res);
+        return { ok: false, text: `The page answered HTTP ${res.status}.`, finalUrl: url };
+      }
       const ct = res.headers.get("content-type") || "";
-      if (!/text|json|xml|markdown/.test(ct)) return { ok: false, text: `Not a text page (${ct}).`, finalUrl: url };
+      if (!/text|json|xml|markdown/.test(ct)) {
+        await drop(res);
+        return { ok: false, text: `Not a text page (${ct}).`, finalUrl: url };
+      }
       const body = (await res.text()).slice(0, 1_500_000);
       const text = ct.includes("html") ? htmlToText(body) : body;
       if (text.length < 400) {
