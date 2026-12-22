@@ -11,7 +11,8 @@ A developer who builds an AI agent wants their users to connect an app. Before l
 
 Take-home for Composio, APM Integrations.
 
-- Live link: _added after deploy_
+- Live link: https://oauth-runway-eight.vercel.app
+- Source: https://github.com/hgarg101/oauth-runway
 - Stack: Next.js 16 (App Router), TypeScript, Mistral API for the live agent, no database
 
 ## What is in it
