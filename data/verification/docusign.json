@@ -1,0 +1,79 @@
+{
+  "slug": "docusign",
+  "checkedAt": "2026-12-22",
+  "claims": [
+    {
+      "claim": "A multi-customer app is a Public integration, and Docusign's docs say this type requires the Partner Program (gate: partner-gated).",
+      "where": "gate, verdict, requirements[2], phases[3].steps[3]",
+      "method": "re-read sources s1, s2, s10, s12",
+      "sourceUrl": "https://developers.docusign.com/platform/go-live/",
+      "verdict": "confirmed",
+      "finding": "Both official Go-Live pages state it. s1: \"To launch a public integration, you must join the Docusign Partner Program.\" The employee post s10 says the same. The s12 staff reply saying no is real and still unanswered.",
+      "change": ""
+    },
+    {
+      "claim": "Approval is instant in most cases; a manual review typically takes 24-48 hours (Docusign's number).",
+      "where": "time.approvalWait, glance.approvalWait, phases[4].wait",
+      "method": "re-read sources s1, s2, s10",
+      "sourceUrl": "https://developers.docusign.com/platform/go-live/",
+      "verdict": "confirmed",
+      "finding": "s1: \"Manual reviews are typically completed within 24–48 hours.\" s2 describes automatic promotion without review for eligible apps. s10 says 48 hours or less. \"In most cases\" is the guide's wording, not a Docusign number.",
+      "change": ""
+    },
+    {
+      "claim": "Production needs a paid account; API plans list from $50/month billed annually ($600/year).",
+      "where": "time.cost, glance.cost",
+      "method": "re-read sources s9, s1, s2",
+      "sourceUrl": "https://www.docusign.com/blog/docusign-plans-and-pricing",
+      "verdict": "confirmed",
+      "finding": "Pricing page (updated October 2026) lists Developer Starter at $50/mo billed annually ($600/yr), $75 monthly; Intermediate $300; Advanced $480. s1 and s2 both require a paid production account. Plan fit for Public apps stays unknown.",
+      "change": ""
+    },
+    {
+      "claim": "The rule of 20 successful API calls before Go-Live is gone.",
+      "where": "gotchas[0], corrections[0]",
+      "method": "re-read sources s10, s1, s2",
+      "sourceUrl": "https://community.docusign.com/go-live-70/no-more-20-api-calls-introducing-the-streamlined-integration-go-live-experience-in-apps-keys-25623",
+      "verdict": "confirmed",
+      "finding": "Post by a Docusign Employee dated 3 Oct 2025 says \"No more 20 eSignature API calls for Go-Live\". A text search of both current official Go-Live pages finds no 20-call rule.",
+      "change": ""
+    },
+    {
+      "claim": "Access token lasts 8 hours; refresh token about 30 days, rolling with the extended scope; the code must be exchanged within two minutes.",
+      "where": "oauth.refreshTokens, gotchas[1], phases[2].steps[1]",
+      "method": "re-read source s3",
+      "sourceUrl": "https://developers.docusign.com/platform/auth/authcode/authcode-get-token/",
+      "verdict": "confirmed",
+      "finding": "Sample response shows expires_in 28800. Refresh tokens are \"typically about 30 days\"; with extended a new one has a full lifetime. \"The authorization code is only viable for two minutes.\"",
+      "change": ""
+    },
+    {
+      "claim": "Redirect URI must match a registered URI exactly, including slashes; PKCE is supported but optional, method S256.",
+      "where": "oauth.redirectRules, oauth.pkce, gotchas[7]",
+      "method": "re-read source s3",
+      "sourceUrl": "https://developers.docusign.com/platform/auth/authcode/authcode-get-token/",
+      "verdict": "confirmed",
+      "finding": "s3: \"The redirect URI strings must match exactly, including space and slash characters.\" PKCE is described as an optional extra step, only method S256. The no-fragment and localhost parts were not checked.",
+      "change": ""
+    },
+    {
+      "claim": "Demo OpenID discovery returns 200 with grants authorization_code and implicit, 350 scopes, no PKCE field and no registration_endpoint.",
+      "where": "probes p1",
+      "method": "re-ran probe p1",
+      "sourceUrl": "https://account-d.docusign.com/.well-known/openid-configuration",
+      "verdict": "confirmed",
+      "finding": "200. Issuer https://account-d.docusign.com/. Grants authorization_code and implicit. 350 scopes with signature, extended, impersonation. Auth methods client_secret_post and client_secret_basic. No code_challenge_methods_supported, no registration_endpoint.",
+      "change": ""
+    },
+    {
+      "claim": "The demo token endpoint answers fake credentials with 400 {\"error\":\"invalid_grant\"} and no error_description, for both code and refresh grants.",
+      "where": "probes p4",
+      "method": "re-ran probe p4",
+      "sourceUrl": "https://account-d.docusign.com/oauth/token",
+      "verdict": "confirmed",
+      "finding": "Both calls returned 400 with body {\"error\":\"invalid_grant\"}. Also re-ran p5 (400 invalid_grant, user_not_found), p7 (302 to /error/404) and p9 (401 PARTNER_AUTHENTICATION_FAILED). All match the guide.",
+      "change": ""
+    }
+  ],
+  "summary": "All 8 sampled claims held: 6 against the official pages and the employee post, 2 by re-running probes (plus 3 extra probes that also matched). The partner-gated value stays, because both official Go-Live pages say a public integration must join the Partner Program; no guide edits were needed."
+}

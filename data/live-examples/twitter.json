@@ -1,0 +1,684 @@
+{
+  "name": "Twitter (X)",
+  "provider": "X Corp.",
+  "website": "https://console.x.com",
+  "category": "social media",
+  "verdict": "Register your own X developer app in console.x.com (self-serve, minutes, no app review), set the Composio callback URI exactly, and connect; API usage is pay-per-use credits, so a payment card is needed before production calls succeed.",
+  "difficulty": 2,
+  "gate": "none",
+  "glance": {
+    "firstToken": "minutes",
+    "production": "same day",
+    "approvalWait": "none",
+    "cost": "pay-per-use"
+  },
+  "time": {
+    "toFirstToken": "Minutes. Self-serve: create app, generate Client ID and Secret, no review step in the official flow.",
+    "toProduction": "Same day (estimate). OAuth connect works immediately; API calls need purchased credits.",
+    "approvalWait": "None published. X's official flow has no OAuth app review or approval step; access control is via credits and endpoint tiers.",
+    "activeEffort": "1-2 hours (estimate) of console plus Composio config work.",
+    "cost": "Developer account is free. API usage is pay-per-use credits (post read $0.005, post create $0.015, post with URL $0.20). $20 free credits on first card plus first purchase; first auto-recharge matched up to $50.",
+    "evidence": {
+      "level": "documented",
+      "refs": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ]
+    }
+  },
+  "phases": [
+    {
+      "id": "1",
+      "title": "Create the developer account and project",
+      "effort": "10-20 min",
+      "wait": "instant",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Sign in to console.x.com with the X account that will own the app. Login and possible 2FA are human-only.",
+          "who": "human",
+          "whyHuman": "Account credentials and 2FA belong to the human.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Accept the Developer Agreement and complete the developer profile.",
+          "who": "human",
+          "whyHuman": "Legal acceptance of the agreement.",
+          "evidence": {
+            "level": "community",
+            "refs": [
+              "c1",
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Create a project in the Developer Portal. The app must be linked to a project.",
+          "who": "human",
+          "whyHuman": "Console click; agent prepares the project name.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Create and configure the OAuth app",
+      "effort": "15-30 min",
+      "wait": "instant",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Click Create App, enter name, description, use case, and link the project.",
+          "who": "both",
+          "whyHuman": "The console session is human; the agent drafts all field values.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Choose app type Web App, Automated App or Bot. This confidential type issues a Client Secret. A multi-user server product needs a confidential client.",
+          "who": "both",
+          "whyHuman": "Console selection; agent recommends the type.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Set Callback URI / Redirect URL to https://backend.composio.dev/api/v1/auth-apps/add exactly, including path and trailing slash.",
+          "who": "both",
+          "whyHuman": "Human pastes and saves; agent supplies the exact string from the Composio auth config screen.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Pick scopes: tweet.read, users.read, offline.access at minimum; add tweet.write, follows.write, dm.write etc. only if the agent needs them.",
+          "who": "both",
+          "whyHuman": "Scope choice is a business decision about user permissions.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Enter the public Website URL in App info, then Save Changes.",
+          "who": "human",
+          "whyHuman": "Console field; agent drafts the value.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Open Keys and Tokens. Copy OAuth 2.0 Client ID, Client Secret, and the app-only Bearer Token immediately. They are shown once.",
+          "who": "human",
+          "whyHuman": "Only the logged-in human sees the secrets; agent stores them in the vault or Composio.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Create the Composio auth config",
+      "effort": "10 min",
+      "wait": "instant",
+      "required": "always",
+      "steps": [
+        {
+          "text": "In the Composio dashboard open Auth Configs, Create, select Twitter, choose OAuth 2.0.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Paste Client ID, Client Secret, and the Bearer Token. All three must come from the same X app.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Keep the redirect URI identical to the callback registered in X. Trim scopes to what the tools need.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Test with your own X account",
+      "effort": "10 min",
+      "wait": "instant",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Click Connect Account and sign in with your own X account in the browser.",
+          "who": "human",
+          "whyHuman": "Browser login to X with credentials and 2FA.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Review the consent screen, check app name and permissions, click Authorize app.",
+          "who": "human",
+          "whyHuman": "Consent is a human decision.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Verify the account shows Active in the Accounts tab and that a refresh token was issued (offline.access).",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Buy credits for API usage",
+      "effort": "15 min",
+      "wait": "instant",
+      "required": "conditional",
+      "condition": "Required before any API call succeeds. OAuth authorize and token endpoints are not billed, but every API request deducts credits.",
+      "steps": [
+        {
+          "text": "Add a payment card in the Developer Console billing section.",
+          "who": "human",
+          "whyHuman": "Payment method on file.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Purchase credits. Claim the $20 free credits for the first saved card plus first purchase.",
+          "who": "human",
+          "whyHuman": "Payment decision.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Set a monthly spending limit and enable auto-recharge with a threshold and amount.",
+          "who": "both",
+          "whyHuman": "Spending limit is a business decision; agent prepares values.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Launch to outside users",
+      "effort": "ongoing",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Enable the auth config and share the connect link with end users.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Monitor credit balance and usage via GET /2/usage/tweets.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Watch for suspension emails from the X platform team and review the Developer Guidelines if the app is suspended.",
+          "who": "human",
+          "whyHuman": "Account action and appeal.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "title": "X account with developer agreement accepted",
+      "detail": "Sign in at console.x.com with an X account, accept the Developer Agreement, complete the profile. No company documents are required for the account itself.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "Your own OAuth app (no managed app)",
+      "detail": "Composio-managed credentials for Twitter were removed in February 2026. You must register your own app and paste its credentials into a Composio auth config.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "Confidential client type",
+      "detail": "Select Web App, Automated App or Bot so X issues a Client Secret. Native App and Single Page App are public clients with PKCE only, no secret.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Exact callback URI",
+      "detail": "Register https://backend.composio.dev/api/v1/auth-apps/add. X requires exact match including trailing slashes. Maximum 10 callback URLs per app. Use https in production; use http://127.0.0.1 (not localhost) for local development.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "offline.access scope for refresh tokens",
+      "detail": "Without this scope no refresh token is issued and access tokens die after two hours, forcing users to reconnect.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Credits and a payment card for API usage",
+      "detail": "The X API is pay-per-usage with no subscriptions. Requests are blocked at zero or negative balance. $20 free credits come with the first saved card plus first purchase.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "Public website URL in app info",
+      "detail": "The user authentication settings require a website URL field before saving.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4"
+        ]
+      }
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "API Key and Secret are not the OAuth 2.0 credentials",
+      "detail": "Use the Client ID and Client Secret under OAuth 2.0 Keys. The API Key pair shown at creation is for OAuth 1.0a, which is disabled for new apps and retires March 31, 2027.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "Secrets are shown once",
+      "detail": "Copy Client ID, Client Secret, and Bearer Token immediately. Closing the page without saving forces a regenerate.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Short token lifetimes",
+      "detail": "Access tokens last two hours (expires_in 7200). The authorization code expires 30 seconds after issue. State can be up to 500 characters.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Refresh token rotation",
+      "detail": "Each refresh returns a new refresh token. Persist the latest one in the same write as the new access token, or the old one stops working.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "c3"
+        ]
+      }
+    },
+    {
+      "title": "Scope changes need re-authorization",
+      "detail": "Changing app permissions or scopes does not update existing connections. Users must reconnect to grant the new set.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "Consent screen may show a sensitive permissions warning",
+      "detail": "Community reports from September 2026 describe an interstitial warning on the authorize screen for apps requesting write scopes. Users must click through it.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "c2"
+        ]
+      }
+    },
+    {
+      "title": "Rate limits are per app",
+      "detail": "OAuth 2.0 raises the per-app limit for post lookup and user lookup from 300 to 900 requests per 15 minutes. Other limits match OAuth 1.0a. Each of your users shares your app's quota.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "situation": "Token endpoint returns 400 invalid_client (tested with a fake client id: {\"error\":\"invalid_client\"}).",
+      "whatToDo": "Use the OAuth 2.0 Client ID from a Web App, Automated App or Bot app, not the API Key. For confidential clients authenticate the token request with Basic auth (client id:secret).",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p2",
+          "s2",
+          "s4"
+        ]
+      }
+    },
+    {
+      "situation": "Authorize redirect fails with error code 415, Callback URL not approved for this client application.",
+      "whatToDo": "Make the redirect_uri byte-identical to a registered callback URL, including protocol and trailing slash. Register https://backend.composio.dev/api/v1/auth-apps/add.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s4"
+        ]
+      }
+    },
+    {
+      "situation": "No refresh token in the token response; users must reconnect every two hours.",
+      "whatToDo": "Add offline.access to the requested scopes and reconnect the account.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2",
+          "s4"
+        ]
+      }
+    },
+    {
+      "situation": "API calls blocked with out-of-credits or UsageCapExceeded errors.",
+      "whatToDo": "Buy credits in the Developer Console, set a spending limit, enable auto-recharge. Requests stay blocked at zero or negative balance.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3",
+          "s4"
+        ]
+      }
+    },
+    {
+      "situation": "403 or client-not-enrolled on specific endpoints despite valid tokens.",
+      "whatToDo": "Check the project's enrollment and access tier in the Developer Portal products page. OAuth scopes grant permissions, not API access or credits.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4"
+        ]
+      }
+    }
+  ],
+  "agentCan": [
+    "Draft the app name, description, use case, website URL, scope list, and the exact Composio callback URI.",
+    "Build the authorize URL with PKCE (S256), state, and scope parameters.",
+    "Create the Composio auth config via dashboard or API with client id, secret, and bearer token.",
+    "Verify a connected account shows Active and that a refresh token exists.",
+    "Monitor credit balance and GET /2/usage/tweets for spend.",
+    "Rotate OAuth 2.0 credentials using the documented grace period."
+  ],
+  "humanMust": [
+    "Sign in to console.x.com with the owning X account, including 2FA, and accept the Developer Agreement.",
+    "Click Create App and Save Changes in the console; no agent can hold that session.",
+    "Copy the Client ID, Client Secret, and Bearer Token once into the vault or Composio config.",
+    "Authorize the test connection in a real browser with an X login and consent click.",
+    "Add a payment card, buy credits, and set the spending limit; this is a business decision.",
+    "Approve the final scope list, since scopes define what the agent may do for end users."
+  ],
+  "oauth": {
+    "authorizeUrl": "https://x.com/i/oauth2/authorize (single global URL; no per-tenant host or path)",
+    "tokenUrl": "https://api.x.com/2/oauth2/token",
+    "pkce": "Required. Send code_challenge and code_challenge_method (S256 or plain) in the authorize request and code_verifier at the token exchange.",
+    "refreshTokens": "Issued only with the offline.access scope. Access tokens expire after 2 hours. Refresh by POSTing grant_type=refresh_token to the token endpoint; confidential clients use Basic auth, public clients send client_id in the body. A new refresh token is returned on each use (community-reported rotation).",
+    "redirectRules": "Exact match against the app's callback allowlist, including protocol and trailing slashes. Max 10 callback URLs per app. https required in production; http://127.0.0.1 allowed for local dev, localhost is not. Composio redirect: https://backend.composio.dev/api/v1/auth-apps/add.",
+    "scopeModel": "Fine-grained scopes, 24 published: tweet.read, tweet.write, tweet.moderate.write, users.read, users.email, follows.read, follows.write, like.read, like.write, mute.read, mute.write, block.read, block.write, list.read, list.write, bookmark.read, bookmark.write, dm.read, dm.write, offline.access, space.read, media, broadcast.read, broadcast.write. offline.access adds the refresh token."
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Apps - X Developer Docs (app creation, app types, callback URL rules)",
+      "url": "https://docs.x.com/fundamentals/developer-apps",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s2",
+      "title": "OAuth 2.0 Authorization Code Flow with PKCE - X Developer Docs (scopes, token lifetimes, PKCE, rate limits)",
+      "url": "https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s3",
+      "title": "X API pay-per-usage pricing and credits - X Developer Docs (credit model, unit costs, spending limits, free credits)",
+      "url": "https://docs.x.com/x-api/getting-started/pricing",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s4",
+      "title": "Twitter Toolkit - Composio Docs (own-app requirement, callback URI, auth config steps, troubleshooting)",
+      "url": "https://docs.composio.dev/toolkits/twitter",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "c1",
+      "title": "How to Get an X (Twitter) API Key in 2026 - Outstand blog (developer signup steps, free tier closed to new signups Feb 2026)",
+      "url": "https://www.outstand.so/blog/x-api-key",
+      "kind": "community",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    },
+    {
+      "id": "c2",
+      "title": "X's OAuth sensitive permissions warning on the consent screen - FutureTweets (Sept 2026 report)",
+      "url": "https://futuretweets.com/x-oauth-sensitive-permissions-warning-schedulers-2026/",
+      "kind": "community",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    },
+    {
+      "id": "c3",
+      "title": "Twitter (X) Token: Bearer, Auth and Access - TwitterAPI.io (24 scopes, refresh token rotation, revoke endpoint)",
+      "url": "https://twitterapi.io/blog/twitter-access-token",
+      "kind": "community",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    }
+  ],
+  "uncertain": [
+    "No login was performed in this run, so the exact console screens (2FA prompts, agreement checkboxes) are documented from docs, not tested.",
+    "The February 6, 2026 closure of the free tier to new developers comes from community blogs; the official pricing page opened here states pay-per-usage with no subscriptions but does not state the closure date.",
+    "Refresh token rotation (a new refresh token on every refresh) is community-reported; the official page only states that offline.access issues a refresh token.",
+    "Whether X requires a verified phone number at developer signup could not be confirmed on an official page opened in this run.",
+    "The sensitive-permissions consent warning is community-reported and may not appear for every app.",
+    "No OIDC discovery document exists (tested 404 on api.x.com and api.twitter.com), so scope lists must be taken from the docs page, not from a well-known endpoint."
+  ],
+  "corrections": [
+    "Common belief: a Twitter/X OAuth app needs Elevated access or an app review before users can connect. The current official flow is self-serve: create app, generate credentials, connect. There is no review step; access control happens through pay-per-use credits and per-endpoint access tiers.",
+    "Common belief: there is a free API tier. The official docs now describe pay-per-usage only, with no subscriptions; community reports say the free tier closed to new signups on February 6, 2026.",
+    "The API Key and API Key Secret shown at app creation are not the OAuth 2.0 Client ID and Client Secret; using them at the token endpoint returns invalid_client (tested).",
+    "The authorize endpoint returns an HTML consent page even for a fake client id (tested); the invalid_client error only appears at the token exchange, so a 200 on the authorize URL proves nothing about the client id."
+  ],
+  "slug": "twitter",
+  "composioManaged": false,
+  "probes": [
+    {
+      "id": "p1",
+      "what": "Authorize URL with fake client_id: does X return an error page or redirect?",
+      "request": "GET https://x.com/i/oauth2/authorize?response_type=code&client_id=fakeclientid123&redirect_uri=https%3A%2F%2Fexample.com%2Fcb&scope=tweet.read%20users.read%20offline.access&state=probe&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256",
+      "observedAt": "2026-12-22T15:53:17.805Z",
+      "result": "HTTP 200 | type text/html | body: HTML page, title \"Authorize app / X\""
+    },
+    {
+      "id": "p2",
+      "what": "Token endpoint with fake values: what error does X return?",
+      "request": "POST https://api.x.com/2/oauth2/token",
+      "observedAt": "2026-12-22T15:53:17.805Z",
+      "result": "HTTP 400 | type application/json | body: {\"error\":\"invalid_client\",\"error_description\":\"Value passed for the client id was invalid.\"}"
+    },
+    {
+      "id": "p3",
+      "what": "Does X publish an OIDC discovery document?",
+      "request": "GET https://api.x.com/.well-known/openid-configuration",
+      "observedAt": "2026-12-22T15:53:17.805Z",
+      "result": "HTTP 404"
+    },
+    {
+      "id": "p4",
+      "what": "Does the X Developer Console require login (redirect)?",
+      "request": "GET https://console.x.com/",
+      "observedAt": "2026-12-22T15:53:17.805Z",
+      "result": "HTTP 200 | type text/html | body: HTML page, title \"Developer Console\""
+    },
+    {
+      "id": "p5",
+      "what": "Legacy twitter.com host discovery document?",
+      "request": "GET https://api.twitter.com/.well-known/openid-configuration",
+      "observedAt": "2026-12-22T15:53:17.805Z",
+      "result": "HTTP 404"
+    }
+  ],
+  "generatedAt": "2026-12-22",
+  "generatedBy": "live-agent",
+  "audit": {
+    "model": "mistral-large-latest",
+    "durationSec": 112,
+    "searches": 8,
+    "fetches": 5,
+    "probes": 5,
+    "downgraded": 0,
+    "notes": [
+      "No app was created and nobody logged in. Console steps come from documentation, not from a test."
+    ]
+  },
+  "composio": {
+    "slug": "twitter",
+    "url": "https://docs.composio.dev/toolkits/twitter",
+    "authSchemes": [
+      "OAUTH2"
+    ],
+    "managed": "no",
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "checkedAt": "2026-12-22"
+  }
+}

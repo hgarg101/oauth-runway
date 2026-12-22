@@ -1,0 +1,710 @@
+{
+  "name": "Linear",
+  "provider": "Linear (linear.app)",
+  "website": "https://linear.app",
+  "category": "Issue tracking / project management",
+  "verdict": "Self-serve: register an OAuth app in Linear settings in minutes, no Linear-side review is documented, public distribution is just a toggle, and your end users' workspace admins may gate installs via third-party app approvals.",
+  "difficulty": 2,
+  "gate": "none",
+  "glance": {
+    "firstToken": "15-30 min",
+    "production": "same day",
+    "approvalWait": "none documented",
+    "cost": "free"
+  },
+  "time": {
+    "toFirstToken": "15-30 min (estimate: create app, run one authorize+token round trip with your own account)",
+    "toProduction": "Same day (estimate: set distribution=public; no review step documented)",
+    "approvalWait": "None documented. Linear publishes no review timeline for OAuth apps; distribution=public is a self-serve toggle",
+    "activeEffort": "1-2 hours (estimate: console setup plus OAuth code, refresh handling, webhook handler)",
+    "cost": "Free. No fee documented for creating OAuth apps; Linear states it does not cost anything to develop agents",
+    "evidence": {
+      "level": "inferred",
+      "refs": [
+        "s1",
+        "s2",
+        "s6",
+        "p4"
+      ]
+    }
+  },
+  "phases": [
+    {
+      "id": "1",
+      "title": "Create the OAuth app in the Linear console",
+      "effort": "10 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Log in to linear.app and open Settings > API > OAuth applications > New OAuth application (https://linear.app/settings/api/applications/new).",
+          "who": "human",
+          "whyHuman": "Needs a Linear login, possibly with 2FA. No app was created during research.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Fill in developer name (2-80 chars), app name (2-80 chars, must not contain \"Linear\" or http:// / https://), and an absolute client URI.",
+          "who": "human",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Copy the client ID and client secret into your secrets store. They are shown once in the console.",
+          "who": "human",
+          "whyHuman": "Secrets are only visible in the logged-in console.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Linear recommends a dedicated workspace for managing the app, because every admin of that workspace gets access to it.",
+          "who": "human",
+          "whyHuman": "Workspace choice is a business decision.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Configure redirect URIs, distribution, webhooks, grant types",
+      "effort": "15 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Register 1-32 redirect URIs. Each must be an absolute HTTP or HTTPS URL, unique. localhost URIs appear in Linear's own examples, so local dev is allowed.",
+          "who": "both",
+          "whyHuman": "The human saves in the console; the agent can prepare the exact list.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Set distribution to private (default, own workspace only) or public (installable by other workspaces).",
+          "who": "human",
+          "whyHuman": "Public exposure is a business decision.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Optionally enable webhooks: URL must be HTTPS and must not be a loopback, private-network, or linear.app host. For agents, subscribe to AgentSessionEvent.",
+          "who": "both",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Optionally toggle client_credentials on if you need server-to-server tokens without a user flow.",
+          "who": "human",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "An agent can build a pre-filled creation URL using manifest query parameters (distribution, oauth.redirect_uris, webhook.resourceTypes, etc.) or a JSON manifest param.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Build the OAuth flow in your product",
+      "effort": "30-60 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Redirect users to https://linear.app/oauth/authorize with response_type=code, client_id, redirect_uri, comma-separated scope, and a random state.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Add PKCE: code_challenge with code_challenge_method=S256 (or plain) on /authorize, code_verifier on /token. With PKCE the client_secret becomes optional at the token step.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "For an agent product, add actor=app to install as the app instead of the user. Note: actor=app installs require a workspace admin to authorize, and cannot request the admin scope.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s5",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "On the callback, verify state matches, then POST the code to https://api.linear.app/oauth/token as form-encoded with redirect_uri, client_id, client_secret, grant_type=authorization_code.",
+          "who": "agent",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "s1",
+              "p4"
+            ]
+          }
+        },
+        {
+          "text": "Store access_token and refresh_token together. Access token lives 24 hours; refresh token lives 30 days.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Refresh with grant_type=refresh_token at the same token URL. Each refresh returns a new pair and restarts the 30-day clock. If a refresh response is lost, retry with the same refresh token within 30 minutes.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Test with your own workspace",
+      "effort": "15 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Run the full authorize flow with your own Linear account and click Authorize on the consent screen.",
+          "who": "human",
+          "whyHuman": "Consent click needs a logged-in human.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Call POST https://api.linear.app/graphql with Authorization: Bearer <access_token> and query viewer to confirm the token works.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Exercise refresh once and revocation via POST https://api.linear.app/oauth/revoke with the token form field.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Open the app to outside users (public distribution)",
+      "effort": "10 min",
+      "wait": "none documented",
+      "required": "conditional",
+      "condition": "Only if your end users connect their own Linear workspaces, not just yours",
+      "steps": [
+        {
+          "text": "Switch distribution from private to public in the app settings. This makes the app installable by other workspaces.",
+          "who": "human",
+          "whyHuman": "Console toggle, business decision.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "No Linear-side review or verification step for public OAuth apps is documented. Treat any review as unconfirmed.",
+          "who": "agent",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s2",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Optionally submit the app to Linear's integration directory for listing.",
+          "who": "both",
+          "whyHuman": "Submission is a human business step; requirements were not confirmed.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s6"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Handle customer-side approval gates",
+      "effort": "0 min for you",
+      "wait": "depends on customer admin",
+      "required": "conditional",
+      "condition": "Trigger: the end user's workspace has third-party app approvals enabled (available on any paid plan)",
+      "steps": [
+        {
+          "text": "When a member of such a workspace tries to install your app, Linear shows a request-approval screen instead of connecting.",
+          "who": "human",
+          "whyHuman": "The end user must request approval; their workspace admin approves.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "The workspace owner (Enterprise) or admin (other paid plans) approves or denies in Settings > Administration > Applications, by email or in-app notification.",
+          "who": "human",
+          "whyHuman": "Approval is the customer admin's decision, not yours.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "title": "Linear account with workspace admin rights",
+      "detail": "You create and manage OAuth apps under Settings > API. Linear recommends a dedicated workspace because every admin there can access the app. No plan requirement for creating apps is documented.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "App metadata rules",
+      "detail": "developer.name required (2-80 chars); client_name 2-80 chars, must not contain \"Linear\" or a URL scheme; client_uri must be an absolute HTTP/HTTPS URL; description max 1000 chars; icon recommended at least 256x256.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Redirect URI rules",
+      "detail": "1-32 redirect URIs, absolute HTTP/HTTPS, unique. The same redirect_uri must be sent again at the token exchange. localhost appears in Linear's own examples.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Scopes are requested per authorization, not in app config",
+      "detail": "Pass scope as a comma-separated list on /authorize. read is always present. Use granular scopes (issues:create, comments:create) instead of write when possible.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "actor=app constraints for agent products",
+      "detail": "actor=app installs need a workspace admin to authorize and cannot request the admin scope. Agent scopes app:mentionable and app:assignable are opt-in.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s5",
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "Webhook URL must be public HTTPS",
+      "detail": "If you enable webhooks, the URL must use https:// and must not be a loopback, private-network, or linear.app host.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "No fee, no company documents, no privacy policy required (documented)",
+      "detail": "Linear states developing agents costs nothing. No business verification, domain verification, or security assessment for OAuth apps appears in the docs opened.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s6",
+          "s1",
+          "s2"
+        ]
+      }
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "No OIDC/OAuth discovery document",
+      "detail": "Both /.well-known/openid-configuration and /.well-known/oauth-authorization-server return 404 (tested). Hardcode the fixed endpoints: /oauth/authorize on linear.app, /oauth/token and /oauth/revoke on api.linear.app.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p1",
+          "p2",
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Refresh tokens expire in 30 days and rotate",
+      "detail": "Each refresh issues a new refresh token with a fresh 30-day lifetime. API requests do not extend it. A lost refresh response can be retried with the same token only within 30 minutes. Long-lived agents must refresh or re-authorize.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Access tokens live 24 hours",
+      "detail": "Track expires_in from the token response; tokens can also be revoked early, so handle 401s even before expiry.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "read scope is always granted",
+      "detail": "Even if you only ask for comments:create, read is always present. Plan consent screens accordingly.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "client_credentials tokens behave differently",
+      "detail": "30-day token, no refresh token, must be toggled on per app. Changing the scope set revokes existing app-actor tokens in that workspace. A 1,000-token limit is enforced by asynchronous cleanup. Rotating the client secret revokes these tokens but not user tokens.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Rate limits differ by auth type and plan",
+      "detail": "OAuth app: 5,000 requests/hour and 2,000,000 complexity points/hour per user (or app user). API key: 2,500/hour. Unauthenticated: 600/hour per IP. Business plan 2x, Enterprise 5x. Single query capped at 10,000 complexity points. 429 responses carry RATELIMITED and Retry-After.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "Token endpoint returns JSON errors",
+      "detail": "A POST to https://api.linear.app/oauth/token with fake credentials returned HTTP 400 {\"error\":\"invalid_client\"} (tested). Expect invalid_client for bad client_id/secret or a redirect_uri mismatch.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p4"
+        ]
+      }
+    },
+    {
+      "title": "prompt=consent forces the consent screen every time",
+      "detail": "Useful if you want users to connect multiple workspaces in one session.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "situation": "You are not an admin of the Linear workspace",
+      "whatToDo": "Ask a workspace admin to create the app, or create your own workspace and register the app there. Linear recommends a dedicated management workspace.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "situation": "End user's workspace has third-party app approvals enabled (paid plans)",
+      "whatToDo": "The install pauses on a request-approval screen. Tell the user to submit the request; their workspace admin approves in Settings > Administration > Applications. Already-denied apps show the denial reason.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4"
+        ]
+      }
+    },
+    {
+      "situation": "actor=app installation attempted by a non-admin user",
+      "whatToDo": "Have a workspace admin complete the authorization; actor=app installs require admin permissions and cannot request the admin scope.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s6",
+          "s1"
+        ]
+      }
+    },
+    {
+      "situation": "Token exchange fails with invalid_client (observed with fake credentials)",
+      "whatToDo": "Check client_id, client_secret, and that redirect_uri at the token step exactly matches the one used at /authorize and is registered on the app.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p4",
+          "s1"
+        ]
+      }
+    },
+    {
+      "situation": "Refresh token expired (30 days) or revoked",
+      "whatToDo": "Refreshing cannot restore it. Re-run the full authorization flow and prompt the user to reconnect their Linear account.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    }
+  ],
+  "agentCan": [
+    "Build the authorize URL with state, PKCE (S256), scope list, and actor=app where needed",
+    "Implement the code exchange at api.linear.app/oauth/token and parse access/refresh tokens",
+    "Implement refresh-token rotation, the 30-minute retry window, and re-authorization on revoked tokens",
+    "Generate a pre-filled app-creation URL or JSON manifest (manifest schema is published and tested at linear.app/.well-known/oauth-app-manifest.schema.json)",
+    "Choose least-privilege scopes (issues:create, comments:create instead of write)",
+    "Write the webhook handler with signature verification and AgentSessionEvent handling",
+    "Handle 429 RATELIMITED responses with Retry-After and keep queries under 10,000 complexity points"
+  ],
+  "humanMust": [
+    "Log in to the Linear console (possibly 2FA) to create the OAuth app and copy the client ID and secret",
+    "Click Authorize on the consent screen during your own end-to-end test",
+    "Decide private vs public distribution and whether to submit to the integration directory",
+    "Ensure a workspace admin completes actor=app installations",
+    "On customer workspaces with app approvals enabled, the customer's admin must approve the install; you cannot bypass this"
+  ],
+  "oauth": {
+    "authorizeUrl": "https://linear.app/oauth/authorize (params: response_type=code, client_id, redirect_uri, scope comma-separated, state, optional code_challenge/code_challenge_method, optional actor=app, optional prompt=consent)",
+    "tokenUrl": "https://api.linear.app/oauth/token (form-encoded POST; grant_type=authorization_code with code+redirect_uri+client_id+client_secret, or refresh_token, or client_credentials; revoke at https://api.linear.app/oauth/revoke)",
+    "pkce": "Supported. Send code_challenge + code_challenge_method=S256 (or plain) on /authorize and code_verifier on /token; client_secret then optional at the token step.",
+    "refreshTokens": "Yes. Access token 24h; refresh token 30 days, rotated on every refresh with a fresh 30-day lifetime; API calls do not extend it; 30-minute retry window with the same refresh token if a refresh response is lost; revoked/expired refresh tokens require full re-authorization.",
+    "redirectRules": "Register 1-32 unique absolute HTTP/HTTPS redirect URIs on the app; localhost URIs appear in Linear's own doc examples; the same redirect_uri must be repeated at the token exchange and must match.",
+    "scopeModel": "Comma-separated scope param at authorize time (not stored on the app). read is always present; write is broad; granular: issues:create, comments:create, timeSchedule:write; admin is user-actor only; app-actor scopes: customer:read/write, initiative:read/write, customView:read, app:mentionable, app:assignable; oauth:create exists. actor=app switches identity to the app and cannot request admin."
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "title": "OAuth 2.0 authentication – Linear Developers",
+      "url": "https://linear.app/developers/oauth-2-0-authentication",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s2",
+      "title": "OAuth application manifests – Linear Developers",
+      "url": "https://linear.app/developers/oauth-app-manifests",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s3",
+      "title": "Rate limiting – Linear Developers",
+      "url": "https://linear.app/developers/rate-limiting",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s4",
+      "title": "Third-Party App Approvals – Linear Docs",
+      "url": "https://linear.app/docs/third-party-application-approvals",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s5",
+      "title": "OAuth actor authorization – Linear Developers",
+      "url": "https://linear.app/developers/oauth-actor-authorization",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s6",
+      "title": "Getting Started (agents) – Linear Developers",
+      "url": "https://linear.app/developers/agents",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    }
+  ],
+  "uncertain": [
+    "No Linear-side review, verification, or approval process for public OAuth apps was found in any official page opened. distribution=public appears to be a self-serve toggle. If Linear reviews integration-directory listings, that process was not confirmed.",
+    "No review timeline is published anywhere; none is stated in this guide.",
+    "The console page https://linear.app/settings/api/applications/new returned an app shell (HTTP 200) without login (probe p5); whether it redirects anonymous users to a login was not confirmed because no login was performed.",
+    "The authorize endpoint with a fake client_id returned HTTP 200 HTML (probe p3), the SPA shell; the exact error shown for an invalid client at /authorize was not confirmed.",
+    "Whether creating OAuth apps requires a paid Linear plan is not stated in the docs opened; only customer-side third-party app approvals are documented as paid-plan.",
+    "If you are on Composio, copy the redirect URI from your Composio auth config screen; do not invent the value."
+  ],
+  "corrections": [
+    "Common belief: OAuth providers publish a .well-known discovery document. Linear does not: both openid-configuration and oauth-authorization-server return 404 (tested p1, p2). Endpoints are fixed URLs.",
+    "Refresh tokens do not last forever: 30-day lifetime, rotated on each use, and normal API activity does not extend it (documented s1).",
+    "actor=app does not mean full admin: app-actor installations cannot request the admin scope and need a workspace admin to install (documented s6, s1).",
+    "Rate limits are not one number: OAuth apps get 5,000 req/hour, API keys 2,500, unauthenticated 600 per IP, with plan multipliers up to 5x on Enterprise (documented s3)."
+  ],
+  "slug": "linear",
+  "composioManaged": true,
+  "probes": [
+    {
+      "id": "p1",
+      "what": "Does Linear publish an OIDC discovery document?",
+      "request": "GET https://linear.app/.well-known/openid-configuration",
+      "observedAt": "2026-12-22T15:30:33.305Z",
+      "result": "HTTP 404 | type text/html | body: HTML page"
+    },
+    {
+      "id": "p2",
+      "what": "Does Linear publish an OAuth authorization server metadata document?",
+      "request": "GET https://linear.app/.well-known/oauth-authorization-server",
+      "observedAt": "2026-12-22T15:30:33.306Z",
+      "result": "HTTP 404 | type text/html | body: HTML page"
+    },
+    {
+      "id": "p3",
+      "what": "What does the authorize endpoint return with a fake client_id?",
+      "request": "GET https://linear.app/oauth/authorize?response_type=code&client_id=fakeprobe123&redirect_uri=https%3A%2F%2Fexample.com%2Fcb&state=xyz&scope=read",
+      "observedAt": "2026-12-22T15:30:33.306Z",
+      "result": "HTTP 200 | type text/html | body: HTML page, title \"Linear\""
+    },
+    {
+      "id": "p4",
+      "what": "What does the token endpoint return with fake credentials?",
+      "request": "POST https://api.linear.app/oauth/token",
+      "observedAt": "2026-12-22T15:30:33.306Z",
+      "result": "HTTP 400 | type application/json | body: {\"error\":\"invalid_client\",\"error_description\":\"Invalid client: client is invalid\"}"
+    },
+    {
+      "id": "p5",
+      "what": "Does the OAuth app creation console page require login?",
+      "request": "GET https://linear.app/settings/api/applications/new",
+      "observedAt": "2026-12-22T15:30:33.306Z",
+      "result": "HTTP 200 | type text/html | body: HTML page, title \"Linear\""
+    },
+    {
+      "id": "p6",
+      "what": "Is the OAuth app manifest JSON schema published at the well-known URL?",
+      "request": "GET https://linear.app/.well-known/oauth-app-manifest.schema.json",
+      "observedAt": "2026-12-22T15:30:33.306Z",
+      "result": "HTTP 200 | type application/schema+json | body: { \"$schema\": \"https://json-schema.org/draft/2020-12/schema\", \"$id\": \"https://linear.app/.well-known/oauth-app-manifest.schema.json\", \"title\": \"Linear OAuth App Manifest\", \"type\": \"object\", \"properties\": { \"$schema\": { \"description\": \"URL of the JSON Schema document used by editors and tooling to validate this manifest.\", \"format\": \"uri\", \"examples\": [ \"https://linear.app/.well-known/oauth-app-manifest.schema.json\" ], \"type\": \"string\", \"const\": \"https://linear.app/.well-known/oauth-app-manifest.schema.json\" }, \"schemaVersion\": { \"type\": \"string\", \"const\": \"1.0.0\", \"description\": \"Version of the OAuth app manifest format. Must be 1.0.0.\", \"title\": \"Schema Version\", \"examples\": [ \"1.0.0\" ] }, \"distribution\": { \"description\": \"Allow this application to be installed by other workspaces. Defaults to private.\", \"title\": \"Public\", \"default\": \"private\", \"examples\": [ \"private\" ], \"type\": \"string\", \"enum\": [ \"private\", \"public\" ] }, \"display\": { \"description\": \"Additional display metadata shown to users during authorization, installation, and settings.\", \"title\": \"Display\", \"type\": \"object\", \"properties\": { \"description\": { \"description\": \"Describe your application\", \"title\": \"Description\", \"examples\": [ \"Allows a user to create Linear issues from within the Bug Reporter application.\" ], \"type\": \"string\", \"maxLength\": 1000 }, \"iconUrl\": { \"description\": \"Application icon shown during aut …(cut)"
+    }
+  ],
+  "generatedAt": "2026-12-22",
+  "generatedBy": "live-agent",
+  "audit": {
+    "model": "mistral-large-latest",
+    "durationSec": 106,
+    "searches": 8,
+    "fetches": 6,
+    "probes": 6,
+    "downgraded": 0,
+    "notes": [
+      "No app was created and nobody logged in. Console steps come from documentation, not from a test."
+    ]
+  },
+  "composio": {
+    "slug": "linear",
+    "url": "https://docs.composio.dev/toolkits/linear",
+    "authSchemes": [
+      "OAUTH2",
+      "API_KEY"
+    ],
+    "managed": "yes",
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "checkedAt": "2026-12-22"
+  }
+}

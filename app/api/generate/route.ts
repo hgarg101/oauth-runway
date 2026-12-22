@@ -1,0 +1,79 @@
+import { provider, runGuideAgent, type AgentEvent } from "@/lib/agent";
+import { findGuide, saveGuide } from "@/lib/store";
+
+export const runtime = "nodejs";
+export const maxDuration = 300;
+export const dynamic = "force-dynamic";
+
+// A small in-memory brake so a public demo link cannot run up the model bill.
+// It is per server instance. A real product would use a shared counter.
+const runs: number[] = [];
+const PER_HOUR = Number(process.env.LIVE_RUNS_PER_HOUR || 20);
+
+export async function POST(req: Request) {
+  const { query, force } = (await req.json().catch(() => ({}))) as { query?: string; force?: boolean };
+  const q = (query ?? "").trim().slice(0, 200);
+  if (q.length < 2) return Response.json({ error: "Type an app name or website." }, { status: 400 });
+
+  const enc = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      let open = true;
+      const send = (e: AgentEvent) => {
+        if (!open) return;
+        try {
+          controller.enqueue(enc.encode(`data: ${JSON.stringify(e)}\n\n`));
+        } catch {
+          open = false;
+        }
+      };
+      try {
+        if (!force) {
+          const hit = await findGuide(q);
+          if (hit) {
+            send({ type: "status", text: `A guide for ${hit.name} is already in the library.` });
+            send({ type: "done", slug: hit.slug });
+            return;
+          }
+        }
+        if (!provider()) {
+          send({ type: "error", text: "Live generation is off: the server has no MISTRAL_API_KEY or ANTHROPIC_API_KEY. The library guides still work." });
+          return;
+        }
+        const now = Date.now();
+        while (runs.length && now - runs[0] > 3_600_000) runs.shift();
+        if (runs.length >= PER_HOUR) {
+          send({ type: "error", text: "The demo reached its hourly limit for live runs. Please try again later." });
+          return;
+        }
+        runs.push(now);
+        const beat = setInterval(() => {
+          if (open) controller.enqueue(enc.encode(": keep-alive\n\n"));
+        }, 15000);
+        try {
+          const guide = await runGuideAgent(q, send);
+          if (guide) {
+            await saveGuide(guide);
+            send({ type: "done", slug: guide.slug });
+          }
+        } finally {
+          clearInterval(beat);
+        }
+      } catch (e) {
+        send({ type: "error", text: `Server error: ${e instanceof Error ? e.message : String(e)}` });
+      } finally {
+        open = false;
+        try {
+          controller.close();
+        } catch {}
+      }
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "no-cache, no-transform",
+      "x-accel-buffering": "no",
+    },
+  });
+}

@@ -1,0 +1,79 @@
+{
+  "slug": "slack",
+  "checkedAt": "2026-12-22",
+  "claims": [
+    {
+      "claim": "Marketplace review takes up to 10 business days preliminary plus up to 10 weeks functional review, about 12 weeks in total.",
+      "where": "time.approvalWait, glance.approvalWait, verdict",
+      "method": "re-read source s6",
+      "sourceUrl": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide",
+      "verdict": "confirmed",
+      "finding": "Review guide: preliminary part 'takes up to 10 business days'; functional review up to 10 weeks new, 6 weeks for changes. Slack adds that turnaround varies with volume. The 12-week sum is ours.",
+      "change": "Wording only: verdict and time.toProduction now say 'up to about 12 weeks' by Slack's stated maximums."
+    },
+    {
+      "claim": "Cost is free; Slack does not charge for Marketplace inclusion.",
+      "where": "time.cost, glance.cost",
+      "method": "re-read source s4",
+      "sourceUrl": "https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps",
+      "verdict": "confirmed",
+      "finding": "FAQ says 'Slack does not charge for Marketplace inclusion'. No fee is named on the review guide either.",
+      "change": ""
+    },
+    {
+      "claim": "Unlisted distribution needs no review; the history rate cap (1 request per minute, 15 messages) hits non-Marketplace apps created or installed after 29 May 2025, and older installs keep Tier 3.",
+      "where": "gotchas[0], gotchas[1], phases[3].steps[1], probes p9",
+      "method": "re-read sources s3, s4, s5 and re-ran probe p9",
+      "sourceUrl": "https://docs.slack.dev/reference/methods/conversations.history",
+      "verdict": "confirmed",
+      "finding": "Five current docs.slack.dev pages say pre-29 May 2025 installs keep Tier 3. The legacy api.slack.com changelog still says existing installs are capped 'on March 3, 2026'. Conflict is real; legacy page is the outlier. Rule targets 'commercially distributed' unlisted apps.",
+      "change": "Gotcha detail and uncertain[0] now state the weight of sources (five pages against one) and the 'commercially distributed' wording. Added one corrections line."
+    },
+    {
+      "claim": "Slack does not review apps until 10 workspaces installed and used the app within the past 28 days (10 active workspaces, 20 monthly active users).",
+      "where": "phases[4].steps[0], requirements[3], blockers[1], humanMust[4]",
+      "method": "re-read sources s6, s7, s8",
+      "sourceUrl": "https://docs.slack.dev/changelog/2026/11/02/slack-marketplace-submission-criteria",
+      "verdict": "corrected",
+      "finding": "Numbers 10, 20 and the 30-day wait are right. But an active workspace is 'a workspace that has been used in the past 28 days', not app use. Review guide blocks under 10; changelog needs both tests to fail.",
+      "change": "Rewrote the step, requirement, blocker and humanMust line: installed on 10 active workspaces, sandboxes excluded, both Slack wordings stated. Added an uncertain line and two corrections lines."
+    },
+    {
+      "claim": "Tokens do not expire by default; with rotation, access tokens last 12 hours, refresh tokens are single use, and rotation cannot be turned off.",
+      "where": "gotchas[3], oauth.refreshTokens, phases[1].steps[3]",
+      "method": "re-read source s2",
+      "sourceUrl": "https://docs.slack.dev/authentication/using-token-rotation",
+      "verdict": "confirmed",
+      "finding": "Page says without rotation 'the access token never expires', with rotation 12 hours (43,200 seconds), old refresh token is revoked, and rotation 'may not be turned off once it's turned on'.",
+      "change": ""
+    },
+    {
+      "claim": "Redirects are HTTPS only, must match or be a subdirectory of a configured URL, no anchors; localhost only for PKCE desktop flows. PKCE is opt-in since 30 Mar 2026, S256 only, one-way.",
+      "where": "oauth.redirectRules, oauth.pkce, gotchas[4]",
+      "method": "re-read sources s1, s9",
+      "sourceUrl": "https://docs.slack.dev/authentication/using-pkce",
+      "verdict": "corrected",
+      "finding": "HTTPS, subdirectory, anchor, S256, one-way, 30-day refresh and the 30 Mar 2026 changelog all check out. But non-PKCE localhost is 'treated like a server redirect', so 'localhost only for PKCE' is not what Slack says.",
+      "change": "Rewrote oauth.redirectRules to drop 'only' and describe both cases. Added an uncertain line on http://localhost without PKCE and one corrections line."
+    },
+    {
+      "claim": "Token endpoint returns HTTP 200 with ok:false, error invalid_code for fake client values and code; the refresh grant returns invalid_refresh_token.",
+      "where": "probes p4, p5; phases[2].steps[2]",
+      "method": "re-ran probe p4 and p5",
+      "sourceUrl": "https://slack.com/api/oauth.v2.access",
+      "verdict": "confirmed",
+      "finding": "POST with fake values returned 200 and {\"ok\":false,\"error\":\"invalid_code\"}. Refresh grant with a fake token returned 200 and invalid_refresh_token. Same as recorded.",
+      "change": ""
+    },
+    {
+      "claim": "Slack has no OAuth server metadata and no dynamic client registration endpoint; all three paths return 404.",
+      "where": "probes p2",
+      "method": "re-ran probe p2",
+      "sourceUrl": "https://slack.com/.well-known/oauth-authorization-server",
+      "verdict": "confirmed",
+      "finding": "GET oauth-authorization-server 404, GET oauth-protected-resource 404, POST /oauth/v2/register 404. Same as recorded.",
+      "change": ""
+    }
+  ],
+  "summary": "Checked 8 claims against Slack's own pages and 4 re-run probes: 6 confirmed, 2 corrected, 0 unverifiable. The main fix is the Marketplace threshold: Slack counts active workspaces (used in the past 28 days, not sandboxes) with the app installed, and its pages differ on whether 20 monthly active users can substitute for 10 workspaces."
+}

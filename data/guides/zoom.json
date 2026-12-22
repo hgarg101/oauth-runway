@@ -1,0 +1,920 @@
+{
+  "slug": "zoom",
+  "name": "Zoom",
+  "provider": "Zoom",
+  "website": "https://zoom.us",
+  "category": "Meetings",
+  "composioManaged": true,
+  "verdict": "You get a working token in under an hour, but users outside your Zoom account need Marketplace review, which takes several weeks and includes a security review.",
+  "difficulty": 4,
+  "gate": "review-required",
+  "glance": {
+    "firstToken": "20-30 min",
+    "production": "3-8 weeks",
+    "approvalWait": "about 20 days+",
+    "cost": "free"
+  },
+  "time": {
+    "toFirstToken": "20-30 min with your own Zoom account (our estimate, not run)",
+    "toProduction": "About 3-8 weeks. Community reports show cases of 10 weeks and more.",
+    "approvalWait": "Zoom staff forum post of 10 Dec 2026: about 10 days to first response, plus about 10 days for security review. An undated Zoom blog still says 5 business days. Each rejection round adds a new wait.",
+    "activeEffort": "3-6 days: listing, test plan, user docs, technical design, domain validation, review replies",
+    "cost": "Free. No review fee found. A free Zoom account must add a credit card or submit entity details before review.",
+    "evidence": {
+      "level": "community",
+      "refs": [
+        "s11",
+        "s12",
+        "s13",
+        "s6"
+      ]
+    }
+  },
+  "phases": [
+    {
+      "id": "create-app",
+      "title": "Create a General app",
+      "effort": "10-15 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Sign in to the Zoom App Marketplace as account owner, admin, or a user with the Zoom for developers role.",
+          "who": "human",
+          "whyHuman": "Login to your Zoom account, often with 2FA. An admin must grant the developer role.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Open Developers, then Build an app, choose General app, and select Create.",
+          "who": "both",
+          "whyHuman": "Runs inside the logged-in Marketplace session.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Do not choose Server-to-Server OAuth. It only reaches your own account and issues no refresh tokens.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Choose User-managed if each user connects their own data. Choose Admin-managed only if you need account-wide data.",
+          "who": "human",
+          "whyHuman": "Product decision. It changes the scopes you can use and who can install the app.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4",
+              "s8"
+            ]
+          }
+        },
+        {
+          "text": "Copy the development client ID and client secret into your secret store.",
+          "who": "human",
+          "whyHuman": "The secret appears only in the logged-in build flow.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "configure",
+      "title": "Configure redirect URL, allow list and scopes",
+      "effort": "30-60 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Enter the OAuth redirect URL. With Composio, copy it from the dashboard. Composio's toolkit page shows https://backend.composio.dev/api/v1/auth-apps/add.",
+          "who": "both",
+          "whyHuman": "The field sits in the logged-in build flow.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Add the same callback URL or its base domain to the OAuth allow list. This field is required.",
+          "who": "both",
+          "whyHuman": "The field sits in the logged-in build flow.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Turn on Strict Mode so Zoom accepts only exact matches of your redirect URLs.",
+          "who": "both",
+          "whyHuman": "The toggle sits in the logged-in build flow.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Add only the granular scopes your tools call. Zoom enables no scopes by default.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4",
+              "s8"
+            ]
+          }
+        },
+        {
+          "text": "Write a scope description for each scope. State the feature that needs it.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4",
+              "s5"
+            ]
+          }
+        },
+        {
+          "text": "Mark nice-to-have scopes as optional so users can decline them at consent.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s8"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "test",
+      "title": "Test with your own account",
+      "effort": "30-60 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "On the Local Test page, select Add App Now, then Allow, to install the app on your own account.",
+          "who": "human",
+          "whyHuman": "Consent click inside your own Zoom session.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Exchange the code at https://zoom.us/oauth/token with a Basic header of client ID and secret.",
+          "who": "agent",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "s1",
+              "p1",
+              "p4"
+            ]
+          }
+        },
+        {
+          "text": "Check that the access token expires in 3600 seconds and that refresh returns a new refresh token.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Store the newest refresh token after every refresh. Zoom says to always use the latest one.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Share the Local Test authorization URL with colleagues in your Zoom account for wider testing.",
+          "who": "human",
+          "whyHuman": "You choose who receives the link. It works only for members of your account.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3",
+              "s4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "beta-share",
+      "title": "Share a beta with outside accounts",
+      "effort": "1-3 days to collect security documents",
+      "wait": "Zoom says a reviewer responds in no longer than 3-4 business days",
+      "required": "conditional",
+      "condition": "Only if outside users must connect before the app is published",
+      "steps": [
+        {
+          "text": "Complete the Technical Design section: architecture diagram, technology stack, and TLS 1.2 or higher.",
+          "who": "both",
+          "whyHuman": "A human must confirm the architecture and security claims are true.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s10"
+            ]
+          }
+        },
+        {
+          "text": "Upload SSDLC documentation, SAST results, DAST results and your privacy policy. Scan results must be scanner output or screenshots.",
+          "who": "both",
+          "whyHuman": "Company security documents. A human owns and signs off on them.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3",
+              "s10"
+            ]
+          }
+        },
+        {
+          "text": "Add three of five artifacts: pen test summary, security policy, incident response policy, vulnerability management, dependency management policy.",
+          "who": "human",
+          "whyHuman": "Company policies and a possible paid pen test.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s10"
+            ]
+          }
+        },
+        {
+          "text": "In Beta Test under Production, select Request to Share and wait for Zoom approval.",
+          "who": "human",
+          "whyHuman": "Formal request to Zoom from the logged-in account.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Send the approved authorization URL to the outside testers yourself. Zoom gives no sharing tool.",
+          "who": "human",
+          "whyHuman": "You pick the testers. You must not make the app public during beta.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Request an extension before the 4-week window ends. Zoom allows up to two 4-week extensions.",
+          "who": "human",
+          "whyHuman": "Request from the logged-in account.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Submit for Marketplace review",
+      "effort": "2-4 days",
+      "wait": "About 10 days to first response plus about 10 days security review (Zoom staff, 10 Dec 2026). More per rejection round.",
+      "required": "conditional",
+      "condition": "Required when any user outside your own Zoom account must connect. Applies to public and unlisted apps.",
+      "steps": [
+        {
+          "text": "Write the listing: short description up to 150 characters, long description, 2 to 3 images at 1200 x 780 px.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5"
+            ]
+          }
+        },
+        {
+          "text": "Publish privacy policy, terms, support and documentation pages on a domain your company owns.",
+          "who": "both",
+          "whyHuman": "Legal sign-off on policy text. Google Drive and Dropbox links are not accepted.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5"
+            ]
+          }
+        },
+        {
+          "text": "Validate each domain with a DNS TXT record, an HTML file, or a meta tag.",
+          "who": "both",
+          "whyHuman": "Needs access to your DNS or web host.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Write a test plan with step-by-step instructions and host it at a link. Add test account logins.",
+          "who": "both",
+          "whyHuman": "A human creates the test accounts and shares their passwords with Zoom.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Switch your OAuth config to the production client ID and secret before the first submission.",
+          "who": "both",
+          "whyHuman": "A human copies the production secret from the build flow.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Choose the audience, set Unlisted if you want no public listing, accept the developer agreement, and submit.",
+          "who": "human",
+          "whyHuman": "Legal acceptance of the Marketplace Development Agreement.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Answer or acknowledge every reviewer note, fix the items, and resubmit with a fresh test plan.",
+          "who": "both",
+          "whyHuman": "Some notes need product or security decisions.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s5",
+              "s6"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "launch",
+      "title": "Launch and maintain",
+      "effort": "1-2 hours, then ongoing",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Activate the app after approval, or let Zoom activate it at once.",
+          "who": "human",
+          "whyHuman": "Launch timing is a business decision.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Handle the deauthorization event and call the revoke endpoint when a user removes the app.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5"
+            ]
+          }
+        },
+        {
+          "text": "Prompt users to reconnect when a refresh token passes 90 days.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Submit an Update request for scope changes. Use the development client ID for update reviews.",
+          "who": "both",
+          "whyHuman": "Submission from the logged-in account.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Reply fast to Zoom security requests. Zoom may remove the app during remediation.",
+          "who": "human",
+          "whyHuman": "Security commitments on behalf of the company.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "title": "Zoom account with developer rights",
+      "detail": "You must be account owner, admin, or hold the Zoom for developers role. An admin enables that role in Role Settings.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "Four public URLs on your own domain",
+      "detail": "Zoom requires privacy policy, terms of use, support and documentation URLs. They must sit on domains your company owns.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5"
+        ]
+      }
+    },
+    {
+      "title": "Validated domains",
+      "detail": "Zoom checks once that you own the domains in the privacy, terms, redirect, webhook and home URLs. Methods: DNS TXT, HTML file, meta tag, or manual approval.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "Test plan and test accounts",
+      "detail": "Every submission and resubmission needs a test plan. Give logins for two accounts if your app needs accounts with specific data.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5",
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "User documentation",
+      "detail": "Docs must cover adding the app, using each feature, and removing it. Removal docs must explain what happens to user data.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5"
+        ]
+      }
+    },
+    {
+      "title": "Technical design and TLS 1.2 or higher",
+      "detail": "The security review reads your architecture diagram and technology stack. Your app must support TLS 1.2 or higher.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2",
+          "s10"
+        ]
+      }
+    },
+    {
+      "title": "Support page with an SLA",
+      "detail": "The support URL must state support hours, a first response SLA, and ways to open a case.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5"
+        ]
+      }
+    },
+    {
+      "title": "Free account compliance",
+      "detail": "Developers on a free Zoom account must upgrade to Free with Credit Card or submit developer and entity details.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5"
+        ]
+      }
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "Unlisted apps still go through review",
+      "detail": "Unlisted hides the listing only. Zoom reviews public and unlisted apps. Only private and beta apps skip review.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2",
+          "s5"
+        ]
+      }
+    },
+    {
+      "title": "Outside beta sharing is time-boxed and gated",
+      "detail": "Zoom must approve outside sharing. The window is 4 weeks with up to two extensions. Zoom states no exact user cap. After expiry, new users cannot add the app.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "Two sets of credentials",
+      "detail": "Development and production client IDs differ. First review uses the production ID. Update reviews use the development ID. A wrong ID is a listed rejection reason.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5",
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "Refresh tokens last 90 days and rotate",
+      "detail": "Access tokens last 1 hour. Refresh tokens expire after 90 days. Zoom says to always use the latest refresh token.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "The user's Zoom admin can block your app",
+      "detail": "An account admin may need to pre-approve the app before users can add it. Admin scopes need an admin or owner to install.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s8"
+        ]
+      }
+    },
+    {
+      "title": "Rate limits follow the user's Zoom plan, not your app",
+      "detail": "Limits apply per account and are shared by all apps on it. Free accounts get 4 light requests per second and 6,000 per day. Docs state no difference for unpublished apps.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s9"
+        ]
+      }
+    },
+    {
+      "title": "Granular and classic scopes cannot mix",
+      "detail": "New apps use granular scopes in the form service:action:data_claim:access. One app cannot hold both scope types.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s8"
+        ]
+      }
+    },
+    {
+      "title": "The app can lock while in review",
+      "detail": "One developer reported a locked editor and a failed Withdraw action for about 15 weeks in 2026. Finish the allow list before you submit.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "s13"
+        ]
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "situation": "Zoom rejects the submission for an insufficient test plan",
+      "whatToDo": "Host a step-by-step plan at a link, cover each scope, and add working test logins. Zoom staff say many developers host plans externally.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5",
+          "s14"
+        ]
+      }
+    },
+    {
+      "situation": "Zoom asks you to remove scopes",
+      "whatToDo": "Remove unused scopes. For each one you keep, give a justification and test steps. Zoom denies scopes without them.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5",
+          "s2"
+        ]
+      }
+    },
+    {
+      "situation": "Your links are rejected because of the domain",
+      "whatToDo": "Move policy, support and docs pages to a domain your company owns. Use a branded subdomain if you use a docs host.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5"
+        ]
+      }
+    },
+    {
+      "situation": "No answer from the review team for weeks",
+      "whatToDo": "Post in the Zoom Developer Forum App Submission category and email integration.testers@zoom.us. Staff answer there.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "s3",
+          "s12",
+          "s13"
+        ]
+      }
+    },
+    {
+      "situation": "A customer must connect now and review is not done",
+      "whatToDo": "Use Composio's managed Zoom app for now, or request beta sharing. As a last option, add the user to your Zoom account.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "situation": "Domain validation fails",
+      "whatToDo": "Try another method: DNS TXT record, HTML file upload, or meta tag. Ask Zoom support for manual approval if all fail.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s6"
+        ]
+      }
+    }
+  ],
+  "agentCan": [
+    "Draft scope descriptions, the listing text and the test plan",
+    "Draft privacy policy, terms, support page and user docs for human review",
+    "Write the OAuth code: authorize redirect, token exchange with Basic auth, refresh rotation, revoke",
+    "Implement the deauthorization webhook handler",
+    "Run SAST and DAST scans and collect the scanner output",
+    "Prepare the DNS TXT record or HTML file for domain validation",
+    "Check discovery documents and error shapes without login, as in the probes here"
+  ],
+  "humanMust": [
+    "Log in to the Zoom Marketplace and pass 2FA",
+    "Choose user-managed or admin-managed and the final scope list",
+    "Copy client secrets into the secret store",
+    "Create test accounts and share their logins with Zoom reviewers",
+    "Approve legal pages and accept the Marketplace Development Agreement",
+    "Own the security documents: SSDLC, policies, pen test summary",
+    "Add a credit card or entity details if the Zoom account is free",
+    "Reply to reviewer notes that need a product or security decision"
+  ],
+  "oauth": {
+    "authorizeUrl": "https://zoom.us/oauth/authorize",
+    "tokenUrl": "https://zoom.us/oauth/token",
+    "pkce": "supported (S256 advertised in discovery; meant for public clients without a secret)",
+    "refreshTokens": "Access token 1 hour. Refresh token 90 days and rotates on each refresh. Server-to-Server apps get no refresh token.",
+    "redirectRules": "Redirect URL must be on the app's OAuth allow list. Strict Mode forces exact match. Custom URL schemes only for Meeting SDK apps. Localhost rule not confirmed.",
+    "scopeModel": "Granular scopes (service:action:data_claim:access) set per app in the build flow. Admin and master scopes need an admin. Optional scopes are supported."
+  },
+  "probes": [
+    {
+      "id": "p1",
+      "what": "Does Zoom publish OAuth server metadata, and what does it advertise?",
+      "request": "GET https://zoom.us/.well-known/oauth-authorization-server",
+      "result": "200 JSON. Authorize and token endpoints on zoom.us. Grant types: authorization_code, refresh_token, client_credentials, jwt-bearer. Auth method client_secret_basic. PKCE S256. No registration_endpoint.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p2",
+      "what": "Does Zoom publish an OpenID discovery document?",
+      "request": "GET https://zoom.us/.well-known/openid-configuration",
+      "result": "200 JSON. Adds device code endpoint, revocation endpoint https://zoom.us/oauth/revoke, userinfo endpoint, PKCE plain and S256, client_secret_basic and client_secret_post. No registration_endpoint.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p3",
+      "what": "How does the authorize URL answer a fake client_id?",
+      "request": "GET https://zoom.us/oauth/authorize?response_type=code&client_id=FAKE_CLIENT_ID_123&redirect_uri=https://example.com/cb",
+      "result": "302 to https://zoom.us/oauth/signin with the same parameters. Zoom asks for login before it shows any client_id error.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p4",
+      "what": "What is the token endpoint error shape for bad client credentials?",
+      "request": "POST https://zoom.us/oauth/token with Basic fakeid:fakesecret, grant_type=authorization_code&code=fake",
+      "result": "400 JSON {\"reason\":\"Invalid client_id or client_secret\",\"error\":\"invalid_client\"}. Same answer with no Basic header and for grant_type=account_credentials.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p5",
+      "what": "Is there a dynamic client registration endpoint?",
+      "request": "POST https://zoom.us/oauth/register with JSON redirect_uris",
+      "result": "404 HTML page. Neither discovery document lists a registration endpoint. Apps must be made by hand in the Marketplace.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p6",
+      "what": "Does the app creation page need a login?",
+      "request": "GET https://marketplace.zoom.us/develop/create",
+      "result": "200 HTML shell titled App Marketplace, about 81 KB, no redirect. The page is a client-side app, so the status code does not show the login gate.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p7",
+      "what": "How does the API answer a fake access token?",
+      "request": "GET https://api.zoom.us/v2/users/me with Authorization: Bearer fake",
+      "result": "401 JSON {\"code\":124,\"message\":\"Invalid access token.\"}",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p8",
+      "what": "How does the revoke endpoint answer fake values?",
+      "request": "POST https://zoom.us/oauth/revoke with Basic fake:fake, token=fake",
+      "result": "400 JSON {\"reason\":\"Invalid Token\",\"error\":\"invalid_request\"}",
+      "observedAt": "2026-12-22"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Zoom Docs: OAuth 2.0 for Zoom",
+      "url": "https://developers.zoom.us/docs/integrations/oauth/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s2",
+      "title": "Zoom Docs: App Review Process",
+      "url": "https://developers.zoom.us/docs/distribute/app-review-process/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s3",
+      "title": "Zoom Docs: Sharing private and beta apps",
+      "url": "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s4",
+      "title": "Zoom Docs: Create OAuth apps (build flow)",
+      "url": "https://developers.zoom.us/docs/build-flow/create-oauth-apps/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s5",
+      "title": "Zoom Docs: Common reasons for app submission rejection",
+      "url": "https://developers.zoom.us/docs/distribute/app-submission/common-rejection-issues/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s6",
+      "title": "Zoom Docs: Submit apps for review",
+      "url": "https://developers.zoom.us/docs/distribute/app-submission/submit-apps-review/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s7",
+      "title": "Zoom Docs: Server-to-Server OAuth",
+      "url": "https://developers.zoom.us/docs/internal-apps/s2s-oauth/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s8",
+      "title": "Zoom Docs: OAuth scopes overview",
+      "url": "https://developers.zoom.us/docs/integrations/oauth-scopes-overview/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s9",
+      "title": "Zoom Docs: API rate limits",
+      "url": "https://developers.zoom.us/docs/api/rate-limits/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s10",
+      "title": "Zoom Docs: Technical design (build flow)",
+      "url": "https://developers.zoom.us/docs/build-flow/technical-design/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s11",
+      "title": "Zoom Developer Blog: How long does app review take (undated)",
+      "url": "https://developers.zoom.us/blog/how-long-does-app-review-take/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s12",
+      "title": "Zoom Developer Forum, staff post 10 Dec 2026: Marketplace App Review Update, current response times",
+      "url": "https://devforum.zoom.us/t/marketplace-app-review-update-current-response-times-and-what-were-doing-about-it/148842",
+      "kind": "community",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s13",
+      "title": "Zoom Developer Forum: App stuck in review 10+ weeks, editor locked (May 2026)",
+      "url": "https://devforum.zoom.us/t/app-stuck-in-review-10-weeks-withdraw-action-errors-editor-locked/143374",
+      "kind": "community",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s14",
+      "title": "Zoom Developer Forum: Serious Barriers in App Submission Process (Dec 2025)",
+      "url": "https://devforum.zoom.us/t/serious-barriers-in-app-submission-process/140275",
+      "kind": "community",
+      "accessed": "2026-12-22"
+    }
+  ],
+  "uncertain": [
+    "Total time from submission to approval. Zoom publishes no end-to-end number. The 3-8 week range is our estimate from staff and community posts.",
+    "Whether the 10 days in the 10 Dec 2026 staff post are business days or calendar days.",
+    "The exact number of outside users a beta authorization URL allows. The docs say only 'a limited number'.",
+    "Whether Zoom re-reviews published apps on a yearly schedule. The docs describe ongoing monitoring and state no annual cycle.",
+    "Whether http://localhost redirect URLs are accepted for development. No page read here states the rule.",
+    "Whether the refresh token 90-day clock restarts on each rotation. The docs give 90 days and say to use the latest token.",
+    "What happens to existing user tokens when a published app changes scopes. The scopes page does not say.",
+    "The time to first token. We did not create an app or log in, so the 20-30 min figure is an estimate.",
+    "The exact Composio redirect URL for Zoom. Composio's Zoom page showed https://backend.composio.dev/api/v1/auth-apps/add, which differs from the v3 callback. Copy the value from your dashboard.",
+    "Whether Zoom needs a registered company. The rejection page asks free accounts for 'developer and entity details' through a form we did not open.",
+    "Whether Marketplace review itself demands SAST and DAST results. The technical design page ties them to beta sharing, not to publication."
+  ],
+  "corrections": [
+    "We first believed an Unlisted app skips review. Zoom's review page says public and unlisted apps both go through review.",
+    "We first believed the publishable URL lets any outside user install an unpublished app. It now needs Zoom approval, security documents, and runs 4 weeks at a time.",
+    "We first took Zoom's blog number of 5 business days as current. A Zoom staff post of 10 Dec 2026 gives about 10 days, then about 10 more for security.",
+    "We first believed heavy security evidence (SAST, DAST, SSDLC) was a Marketplace review requirement. Zoom's page lists it for beta sharing approval and says it is not a prerequisite for publication.",
+    "We first believed rate limits depend on the app's approval status. Zoom applies them per account by the account's plan.",
+    "Two guessed doc URLs (submission-checklist and a rejection page path) returned 404. The live rejection page is common-rejection-issues."
+  ],
+  "generatedAt": "2026-12-22",
+  "generatedBy": "seed-research",
+  "composio": {
+    "slug": "zoom",
+    "url": "https://docs.composio.dev/toolkits/zoom",
+    "authSchemes": [
+      "OAUTH2"
+    ],
+    "managed": "yes",
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "checkedAt": "2026-12-22"
+  }
+}

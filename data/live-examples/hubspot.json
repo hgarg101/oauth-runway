@@ -1,0 +1,802 @@
+{
+  "name": "HubSpot",
+  "provider": "HubSpot",
+  "website": "https://developers.hubspot.com",
+  "category": "CRM",
+  "verdict": "Register a free OAuth app in a standard HubSpot account and connect users within the hour, capped at 25 installs with an unverified-app warning; Marketplace listing review (HubSpot states 10 business days initial, up to 60 days total) is only needed past 25 installs, for the verified badge, or for sensitive scopes.",
+  "difficulty": 2,
+  "gate": "conditional-review",
+  "glance": {
+    "firstToken": "30-60 min",
+    "production": "immediate, 25 cap",
+    "approvalWait": "10 bus. days init",
+    "cost": "free"
+  },
+  "time": {
+    "toFirstToken": "30-60 min (estimate: free signup, CLI app create, upload, install in a test account, exchange code)",
+    "toProduction": "Minutes after upload for the first outside users, but hard-capped at 25 installs until the Marketplace listing is approved; unlimited after listing",
+    "approvalWait": "HubSpot's stated numbers: initial listing review within 10 business days, whole review and feedback process no more than 60 days; sensitive-scope allowlisting has no published timeline",
+    "activeEffort": "1-2 hours for the app plus OAuth backend (estimate); listing preparation adds several hours for URLs, shared-data table and docs",
+    "cost": "Free: developer account, app creation, OAuth and listing carry no fee; the paid API-limit-increase add-on does not apply to marketplace OAuth apps",
+    "evidence": {
+      "level": "documented",
+      "refs": [
+        "s3",
+        "s4",
+        "s7",
+        "s8"
+      ]
+    }
+  },
+  "phases": [
+    {
+      "id": "1",
+      "title": "Create the HubSpot account and the OAuth app",
+      "effort": "15-30 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Sign up for a free standard HubSpot account at app.hubspot.com/signup/developers. Since March 9, 2026 legacy developer accounts were migrated into standard accounts, so any free account has the Development section.",
+          "who": "human",
+          "whyHuman": "Account signup and login need a human email and possibly 2FA",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s8",
+              "p5"
+            ]
+          }
+        },
+        {
+          "text": "Install the HubSpot CLI v7.6.0 or later and run hs account auth to link it to your account.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Run hs project create and choose distribution=marketplace and auth=oauth. A multi-user agent product needs the marketplace OAuth app, not a static-token or private app.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s6",
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Run hs project upload, then open the app's Auth tab in Development > Projects and copy the Client ID and Client secret.",
+          "who": "both",
+          "whyHuman": "The human logs into the HubSpot UI; the agent runs the CLI and reads the credentials",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s6",
+              "s7"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Configure redirect URI, scopes and app identity",
+      "effort": "15-30 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Add your redirect URL to redirectUrls in app-hsmeta.json and re-upload. Production URLs must use https, must be a domain (IP addresses are rejected), and http is allowed only for localhost. The URL must exactly match the redirect_uri sent later.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "If you are on Composio, register https://backend.composio.dev/api/v1/auth-apps/add as the redirect URL and copy it from your Composio auth config screen; do not invent another value.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s10"
+            ]
+          }
+        },
+        {
+          "text": "Set requiredScopes, conditionallyRequiredScopes and optionalScopes in the auth block. Every scope in the install URL's scope parameter must be enabled in the app, or the install fails.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2",
+              "s10"
+            ]
+          }
+        },
+        {
+          "text": "Fill name, description, logo and support URLs in the app config. Users see these on the consent screen.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s6",
+              "s10"
+            ]
+          }
+        },
+        {
+          "text": "Optionally verify your domain with a DNS TXT record in Development > Domain. One verified domain per developer account; verification usually completes within an hour but can take up to 48 hours.",
+          "who": "both",
+          "whyHuman": "Only the domain owner can add the TXT record in DNS",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Build the token exchange and refresh backend",
+      "effort": "30-60 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Send users to https://app.hubspot.com/oauth/authorize?client_id=...&scope=...&redirect_uri=... . A per-tenant variant exists: https://app.hubspot.com/oauth/{hubId}/authorize.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s5",
+              "p1"
+            ]
+          }
+        },
+        {
+          "text": "Exchange the returned code with a form-encoded POST to https://api.hubspot.com/oauth/v3/token (legacy v1: /oauth/v1/token; new 2026-09 API: /oauth/2026-09/token) with grant_type=authorization_code, code, redirect_uri, client_id, client_secret. Fake values return 400 BAD_AUTH_CODE, confirming the endpoints are live.",
+          "who": "agent",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p2",
+              "p3",
+              "s1",
+              "s5"
+            ]
+          }
+        },
+        {
+          "text": "Store the access token, refresh token, hub_id and expires_in per connected account. Access tokens expire after 30 minutes (expires_in=1800).",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5"
+            ]
+          }
+        },
+        {
+          "text": "Refresh with grant_type=refresh_token at the same token URL. The refresh token is long-lived but can be invalid, expired or revoked; save the new refresh token returned with each refresh and handle the BAD_REFRESH_TOKEN error by re-authorizing the user.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5"
+            ]
+          }
+        },
+        {
+          "text": "Do not treat a 401 as the refresh signal; HubSpot states 401 is not a valid indicator. Refresh based on expires_in instead.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Test with your own HubSpot account",
+      "effort": "15-30 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Create a developer test account in Development > Testing > Test Accounts. Up to 10 per account, free, with a 90-day enterprise-feature trial; they expire after 90 days without API calls.",
+          "who": "human",
+          "whyHuman": "Creating the test account requires a logged-in HubSpot session",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s8",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Install the app in the test account from the Distribution tab. Because the app is unverified, tick the authorize-unverified-app checkbox and type I accept the risk.",
+          "who": "human",
+          "whyHuman": "The consent click happens in the human's browser session",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s6",
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Confirm the app appears under Connected Apps only after the refresh token was generated, and check Development > Monitoring > Logs > OAuth for AUTHORIZATION_REQUEST, AUTHORIZATION_GRANT, TOKEN_EXCHANGE events.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Verify API calls work with the access token and that the refresh flow returns a working new access token.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Marketplace listing review (only past 25 installs or for the verified badge)",
+      "effort": "2-4 h prep",
+      "wait": "10 business days initial review, up to 60 days total (HubSpot's stated numbers)",
+      "required": "conditional",
+      "condition": "Trigger: you need more than 25 installs, want to remove the unverified-app warning, or want Marketplace distribution. Unlisted marketplace OAuth apps are capped at 25 installs; listed apps are unlimited.",
+      "steps": [
+        {
+          "text": "Reach at least 3 active, unique installs on production accounts unaffiliated with your organization, with OAuth-authenticated activity in the last 30 days.",
+          "who": "both",
+          "whyHuman": "Real customer accounts must install the app; the human drives those installs",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3",
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Publish live, crawlable URLs for setup documentation, support, Terms of Service and Privacy Policy, plus an install button URL, accurate pricing and a Shared data table matching your scopes. Allowlist the HubSpot Crawler user agent to avoid URL-check failures.",
+          "who": "both",
+          "whyHuman": "Legal pages need human review; DNS and hosting changes need the domain owner",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Sign the Acceptable Use Policy and the Technology Partner Program Agreement, then submit the listing from the Distribution tab. Only one app can be in review at a time; a second submission is auto-rejected.",
+          "who": "human",
+          "whyHuman": "Signing legal agreements is a human decision",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3",
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Request only the scopes your app uses; unused scopes are a rejection reason. Do not use classic CRM cards or restricted-industry functionality. AI connectors must set user-level access or use HubSpot's MCP server.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "After approval, installs are unlimited and the unverified banner disappears.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3",
+              "s7"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Sensitive scopes (only if the agent must read or write Sensitive Data)",
+      "effort": "days of compliance checks",
+      "wait": "not published",
+      "required": "conditional",
+      "condition": "Trigger: your app needs *.sensitive.* or *.highly_sensitive.* scopes. These are Enterprise-only and marketplace apps must request allowlisting from the HubSpot Ecosystem Quality team via the form on the Sensitive Data page.",
+      "steps": [
+        {
+          "text": "Add the sensitive scopes (e.g. crm.objects.contacts.sensitive.read) to your app config and submit the access request form at developers.hubspot.com/sensitive-data.",
+          "who": "both",
+          "whyHuman": "The form and the compliance review involve a human HubSpot team",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s9"
+            ]
+          }
+        },
+        {
+          "text": "After approval and a testing and compliance period, notify existing users and send them new authorization URLs so they re-authorize with the sensitive scopes.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s9"
+            ]
+          }
+        },
+        {
+          "text": "Installing accounts must be Enterprise; without the scope you get 403 on sensitive property access.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s9"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "title": "Free HubSpot standard account",
+      "detail": "Any free standard account works since March 9, 2026; legacy developer accounts were migrated into them. Signup is free.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s8",
+          "p5"
+        ]
+      }
+    },
+    {
+      "title": "HubSpot CLI v7.6.0+ with Node",
+      "detail": "New-platform apps are created and uploaded via hs project create / hs project upload, authenticated with hs account auth.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "distribution=marketplace and auth=oauth",
+      "detail": "A multi-user product needs the marketplace OAuth app. Private OAuth caps at 10 allowlisted accounts; static token caps at 1 account.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s6",
+          "s7"
+        ]
+      }
+    },
+    {
+      "title": "HTTPS redirect URI on a real domain",
+      "detail": "https required in production, http only for localhost, IP addresses not supported, exact match with the registered redirectUrls.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Scopes enabled in the app must match the install URL",
+      "detail": "Required scopes must appear in the scope parameter; optional scopes go in optional_scope. Mismatch fails the install.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Installer permissions in the customer account",
+      "detail": "The installing user must be a Super Admin or have HubSpot Marketplace access plus the scope groups the app requests.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s7"
+        ]
+      }
+    },
+    {
+      "title": "Live legal and support URLs for listing",
+      "detail": "Privacy Policy, Terms of Service, support and integration-specific setup docs must be public and crawlable before a Marketplace listing is accepted.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "25-install cap before listing",
+      "detail": "Marketplace OAuth apps are capped at 25 installs (excluding developer test accounts) until listed; HubSpot states no manual exceptions. Listed apps are unlimited.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s7"
+        ]
+      }
+    },
+    {
+      "title": "Unverified-app warning on consent",
+      "detail": "Until listed, users see a warning and must type I accept the risk. Verifying your domain via DNS TXT removes the unverified-domain banner but not the not-reviewed banner.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s7"
+        ]
+      }
+    },
+    {
+      "title": "Access tokens last 30 minutes, not 6 hours",
+      "detail": "expires_in is 1800 seconds. Refresh on expires_in, not on 401, since HubSpot says 401 is not a valid refresh indicator.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4",
+          "s5"
+        ]
+      }
+    },
+    {
+      "title": "Refresh tokens rotate and can be revoked",
+      "detail": "Each refresh returns a new refresh token; store it. Uninstall, secret rotation or revocation yields BAD_REFRESH_TOKEN and forces re-authorization.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5",
+          "s7"
+        ]
+      }
+    },
+    {
+      "title": "Token scopes override user permissions",
+      "detail": "An access token with crm.objects.contacts.read can read all contacts in the account, even if the authorizing user only owns some.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "App is invisible until the refresh token exists",
+      "detail": "The app only shows as a Connected App after the code exchange produced access and refresh tokens.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Optional scopes are dropped silently",
+      "detail": "If the chosen account lacks a feature (e.g. Enterprise-only scope on a Free account), optional scopes are dropped; inspect the token's scopes to know what was granted.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Rate limits differ by distribution",
+      "detail": "Marketplace OAuth apps: 110 requests per 10 seconds per installing account, no daily cap for OAuth (daily headers are not sent), CRM Search API excluded. Private apps: 100/10s on Free and Starter, 190 on Professional and Enterprise, plus shared daily caps of 250k/625k/1M. The paid limit-increase add-on does not apply to marketplace OAuth apps. Keep 429 errors under 5% of daily requests for certification.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "Legacy broad scopes are deprecated",
+      "detail": "Use granular scopes like crm.objects.contacts.read instead of legacy contacts; several legacy scopes are marked for migration.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "situation": "You hit the 25-install cap on an unlisted app and need more customers",
+      "whatToDo": "Submit the Marketplace listing (initial review within 10 business days per HubSpot) or, for a small closed set, switch distribution to private, which allows up to 10 allowlisted accounts.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3",
+          "s7"
+        ]
+      }
+    },
+    {
+      "situation": "Marketplace listing is rejected or set to Draft",
+      "whatToDo": "Fix the cited fields within the 60-day feedback window: make all URLs live and crawlable (allowlist the HubSpot Crawler), align the Shared data table with your scopes, remove unused scopes, match pricing to your website. Reply to the rejection email; only one app may be in review at a time.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "situation": "Install fails with a scope error",
+      "whatToDo": "Align the scope categories: every scope in the Composio auth config scopes field must be Required or Conditionally required in the HubSpot app, and optional_scopes must be Optional in the app. Then reconnect the account.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2",
+          "s10"
+        ]
+      }
+    },
+    {
+      "situation": "You need sensitive or highly sensitive data scopes",
+      "whatToDo": "Submit the access request form on developers.hubspot.com/sensitive-data; the Ecosystem Quality team allowlists the scopes after testing and compliance checks. Timeline is not published. Customer accounts must be Enterprise.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s9"
+        ]
+      }
+    },
+    {
+      "situation": "Users are blocked by the unverified-app dialog",
+      "whatToDo": "Verify your domain with the DNS TXT record (up to 48 hours) to remove the unverified-domain banner, and get the app listed to remove the not-reviewed banner entirely.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s7"
+        ]
+      }
+    },
+    {
+      "situation": "Refresh token stops working after you rotate the client secret or change scopes",
+      "whatToDo": "Reconnect the affected accounts: send a fresh authorization URL and exchange the new code; existing tokens keep old scopes until re-authorization.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5",
+          "s7",
+          "s10"
+        ]
+      }
+    }
+  ],
+  "agentCan": [
+    "Run the full CLI flow: hs account auth, hs project create, edit app-hsmeta.json, hs project upload",
+    "Write the OAuth backend: build the authorize URL, POST the code exchange to /oauth/v3/token or /oauth/2026-09/token, store tokens, run the 30-minute refresh loop",
+    "Register the Composio redirect URI https://backend.composio.dev/api/v1/auth-apps/add and mirror scope categories between the HubSpot app and the Composio auth config",
+    "Create developer test accounts via the UI flow and drive installs there, reading OAuth logs in Development > Monitoring",
+    "Prepare the Marketplace listing fields, Shared data table and scope justification, and draft setup documentation",
+    "Probe endpoints to confirm behavior: authorize URL, both token endpoints, absence of a discovery document and of dynamic client registration"
+  ],
+  "humanMust": [
+    "Sign up for and log into the HubSpot account (email, possible 2FA) and accept the Technology Partner Program Agreement and AUP for listing",
+    "Own the DNS zone to add the domain-verification TXT record",
+    "Publish and legally review the Privacy Policy, Terms of Service and support pages",
+    "Decide the final scope set and app branding shown on the consent screen",
+    "Click through the unverified-app consent in your own test account and drive the 3 unaffiliated installs needed for listing"
+  ],
+  "oauth": {
+    "authorizeUrl": "https://app.hubspot.com/oauth/authorize?client_id={client_id}&scope={scopes}&redirect_uri={redirect_uri}&state={state}; per-tenant variant: https://app.hubspot.com/oauth/{hubId}/authorize",
+    "tokenUrl": "https://api.hubspot.com/oauth/v3/token (legacy: /oauth/v1/token; 2026-09 API: /oauth/2026-09/token); form-encoded POST body with grant_type, code, redirect_uri, client_id, client_secret; refresh uses grant_type=refresh_token; introspection at /oauth/2026-09/token/introspect",
+    "pkce": "Not documented for HubSpot; the flow is a confidential client using client_secret at the token exchange. No OIDC discovery document exists (probe returned 404) and no dynamic client registration endpoint exists (probe returned 404).",
+    "refreshTokens": "Long-lived refresh token returned with the initial exchange; each refresh returns a new refresh token that must replace the stored one; tokens can be invalid, expired or revoked (BAD_REFRESH_TOKEN), e.g. after uninstall or secret rotation. Access tokens expire after 30 minutes (expires_in=1800).",
+    "redirectRules": "Must exactly match a URL in redirectUrls of app-hsmeta.json; https required in production, http allowed only when the host is localhost; domain names only, IP addresses rejected.",
+    "scopeModel": "Granular scopes (e.g. crm.objects.contacts.read) in three categories: requiredScopes (must be in the scope parameter), conditionallyRequiredScopes, optionalScopes (sent in optional_scope and shown as user-toggleable checkboxes). The token response always includes the oauth scope. Sensitive/highly sensitive scopes need a separate allowlist for marketplace apps."
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Working with OAuth - HubSpot docs",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/oauth/working-with-oauth",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s2",
+      "title": "Scopes - HubSpot docs",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/scopes",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s3",
+      "title": "App listing requirements in the HubSpot Marketplace - HubSpot docs",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s4",
+      "title": "API usage guidelines and limits - HubSpot docs",
+      "url": "https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s5",
+      "title": "Manage OAuth access tokens with the 2026-09 API - HubSpot docs",
+      "url": "https://developers.hubspot.com/docs/api-reference/latest/authentication/manage-oauth-tokens",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s6",
+      "title": "Create a new app using the CLI - HubSpot docs",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-an-app",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s7",
+      "title": "Manage apps in HubSpot - HubSpot docs",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/manage-apps-in-hubspot",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s8",
+      "title": "HubSpot Account Types - HubSpot docs",
+      "url": "https://developers.hubspot.com/docs/getting-started/account-types",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s9",
+      "title": "Access and manage Sensitive Data - HubSpot docs",
+      "url": "https://developers.hubspot.com/docs/api-reference/latest/crm/properties/sensitive-data",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s10",
+      "title": "HubSpot toolkit - Composio docs",
+      "url": "https://docs.composio.dev/toolkits/hubspot",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    }
+  ],
+  "uncertain": [
+    "PKCE support is not documented anywhere in the pages opened; assume the classic confidential-client flow with client_secret",
+    "The maximum lifetime of a refresh token is not published in the pages opened; the token error says refresh tokens can be expired, but no number is given",
+    "Whether the legacy UI-based app creation (without the CLI) is still offered for new apps on the 2026.03 platform; the current docs only describe the CLI flow",
+    "Actual Marketplace review duration beyond HubSpot's stated 10 business days initial and 60 days total; community reports describe multi-round feedback, so treat 60 days as a ceiling, not a guarantee",
+    "Exact CLI version floor may change; docs cite v7.6.0 at the time of writing"
+  ],
+  "corrections": [
+    "Access tokens expire after 30 minutes (expires_in=1800), not the 6 hours older guides mention",
+    "A separate legacy developer account is no longer needed: as of March 9, 2026 all legacy developer accounts were migrated into standard HubSpot accounts, and any free standard account has the Development section",
+    "Marketplace OAuth apps have no daily rate limit; the daily-limit headers are not even sent for OAuth. The limit is 110 requests per 10 seconds per installing account",
+    "No approval is needed before the first users connect: an unlisted marketplace OAuth app works immediately for up to 25 installs, only with an unverified-app warning on the consent screen"
+  ],
+  "slug": "hubspot",
+  "composioManaged": true,
+  "probes": [
+    {
+      "id": "p1",
+      "what": "Authorize URL with fake client_id: what error/status does HubSpot return?",
+      "request": "GET https://app.hubspot.com/oauth/authorize?client_id=fake-client-id-0000&scope=crm.objects.contacts.read&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback&state=fake",
+      "observedAt": "2026-12-22T15:48:49.548Z",
+      "result": "HTTP 200 | type text/html | body: HTML page"
+    },
+    {
+      "id": "p2",
+      "what": "Legacy v1 token endpoint with fake values: status and error body",
+      "request": "POST https://api.hubspot.com/oauth/v1/token",
+      "observedAt": "2026-12-22T15:48:49.548Z",
+      "result": "HTTP 400 | type application/json | body: {\"status\":\"BAD_AUTH_CODE\",\"message\":\"missing or unknown auth code\",\"correlationId\":\"01a29e70-eb0b-79bb-b37f-ebbbff26b5a3\",\"error\":\"invalid_request\",\"error_description\":\"missing or unknown auth code\"}"
+    },
+    {
+      "id": "p3",
+      "what": "New 2026-09 token endpoint with fake values: status and error body",
+      "request": "POST https://api.hubspot.com/oauth/2026-09/token",
+      "observedAt": "2026-12-22T15:48:49.548Z",
+      "result": "HTTP 400 | type application/json | body: {\"status\":\"BAD_AUTH_CODE\",\"message\":\"missing or unknown auth code\",\"correlationId\":\"01a29e70-eb09-76a6-b150-1f7abf619f75\",\"error\":\"invalid_request\",\"error_description\":\"missing or unknown auth code\"}"
+    },
+    {
+      "id": "p4",
+      "what": "Does HubSpot publish an OIDC discovery document?",
+      "request": "GET https://api.hubspot.com/.well-known/openid-configuration",
+      "observedAt": "2026-12-22T15:48:49.548Z",
+      "result": "HTTP 404 | type application/json | body: {\"code\":404,\"status\":\"Not Found\"}"
+    },
+    {
+      "id": "p5",
+      "what": "Developer account signup page: reachable without login?",
+      "request": "GET https://app.hubspot.com/signup/developers",
+      "observedAt": "2026-12-22T15:48:49.548Z",
+      "result": "HTTP 302 | redirects to https://app.hubspot.com/signup-hubspot/crm?intent=developer"
+    },
+    {
+      "id": "p6",
+      "what": "Guessed dynamic client registration endpoint: does it exist?",
+      "request": "POST https://api.hubspot.com/oauth/v1/clients",
+      "observedAt": "2026-12-22T15:48:49.548Z",
+      "result": "HTTP 404 | type text/html | body: HTML page, title \"Error 404 Not Found\""
+    }
+  ],
+  "generatedAt": "2026-12-22",
+  "generatedBy": "live-agent",
+  "audit": {
+    "model": "mistral-large-latest",
+    "durationSec": 126,
+    "searches": 8,
+    "fetches": 10,
+    "probes": 6,
+    "downgraded": 0,
+    "notes": [
+      "No app was created and nobody logged in. Console steps come from documentation, not from a test."
+    ]
+  },
+  "composio": {
+    "slug": "hubspot",
+    "url": "https://docs.composio.dev/toolkits/hubspot",
+    "authSchemes": [
+      "OAUTH2",
+      "API_KEY"
+    ],
+    "managed": "yes",
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "checkedAt": "2026-12-22"
+  }
+}

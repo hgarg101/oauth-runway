@@ -1,0 +1,858 @@
+{
+  "name": "Shopify",
+  "provider": "Shopify Inc.",
+  "website": "https://shopify.dev",
+  "category": "ecommerce",
+  "verdict": "Per-shop OAuth: register one app in Shopify's Dev Dashboard, then send each end user to https://{shop}.myshopify.com/admin/oauth/authorize; a multi-store product needs public distribution and Shopify app review, while custom distribution skips review but serves only one store or one Plus org.",
+  "difficulty": 3,
+  "gate": "review-required",
+  "glance": {
+    "firstToken": "same day (dev store)",
+    "production": "2-6+ wks (community)",
+    "approvalWait": "not published",
+    "cost": "free; listing fee"
+  },
+  "time": {
+    "toFirstToken": "Same day: create app, release a version, install on a free dev store, exchange the code. Estimate, inferred from the documented flow; console login is required (p1).",
+    "toProduction": "Public distribution: review wait dominates. Shopify publishes no number; community reports 2-6+ weeks (c1, c2). Custom distribution: same day.",
+    "approvalWait": "Not published by Shopify. Community reports range from 2-3 weeks to 6+ weeks for first review (c1, c2).",
+    "activeEffort": "About 1-2 days of active work: console setup, version config, OAuth code, dev-store test. Estimate, inferred.",
+    "cost": "Free to create the app, use dev stores, and test. Public distribution requires a one-time Shopify App Store registration fee; the amount is not stated on the pages opened (s3).",
+    "evidence": {
+      "level": "inferred",
+      "refs": [
+        "s2",
+        "s3",
+        "s4",
+        "c1",
+        "c2",
+        "p1"
+      ]
+    }
+  },
+  "phases": [
+    {
+      "id": "1",
+      "title": "Create the Partner account and the app",
+      "effort": "30-60 min",
+      "wait": "none",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Human signs up for a free Shopify Partner account and logs in; the Dev Dashboard redirects to accounts.shopify.com login.",
+          "who": "human",
+          "whyHuman": "Account login with email and 2FA; no API can create this session.",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p1"
+            ]
+          }
+        },
+        {
+          "text": "Human creates the app in the Dev Dashboard: Apps, Create app, Start from Dev Dashboard, name it.",
+          "who": "human",
+          "whyHuman": "Console action behind the Partner login.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Human opens the app's Settings and copies the Client ID and Client Secret.",
+          "who": "human",
+          "whyHuman": "Secrets are only shown in the logged-in console.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s9"
+            ]
+          }
+        },
+        {
+          "text": "Agent prepares the Composio auth config values: Client ID, Client Secret, and redirect URI https://backend.composio.dev/api/v1/auth-apps/add.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s9"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Configure and release an app version",
+      "effort": "30-60 min",
+      "wait": "none",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Set the App URL on the version, or use the default https://shopify.dev/apps/default-app-home if the app is not embedded in the admin.",
+          "who": "human",
+          "whyHuman": "Console field entry.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Add https://backend.composio.dev/api/v1/auth-apps/add to Allowed redirection URL(s); it must exactly match the redirect_uri sent later.",
+          "who": "human",
+          "whyHuman": "Console field entry; exact-match rule is enforced at authorize time.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s9"
+            ]
+          }
+        },
+        {
+          "text": "Set the Scopes field to the minimal scope set the agent's tools need.",
+          "who": "both",
+          "whyHuman": "Human picks in console; agent proposes the list from tool requirements.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s5",
+              "s9"
+            ]
+          }
+        },
+        {
+          "text": "Click Release to create the version; the app needs at least one released version before any store can install it.",
+          "who": "human",
+          "whyHuman": "Console action.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Agent writes the equivalent shopify.app.toml config for CLI-managed apps so the same values deploy reproducibly.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Choose the distribution method (public vs custom)",
+      "effort": "15 min",
+      "wait": "none",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Open the app's Distribution card and select a distribution method; the choice cannot be changed afterwards.",
+          "who": "human",
+          "whyHuman": "Irreversible business decision in the console.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Public distribution: installable on many unrelated stores, requires Shopify app review and an App Store listing, one-time App Store registration fee.",
+          "who": "human",
+          "whyHuman": "Business decision plus fee and legal acceptance.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Custom distribution: one store, stores in the same Plus organization, or dev stores; no approval; install via generated link; cannot charge merchants through Shopify billing.",
+          "who": "human",
+          "whyHuman": "Business decision; also limited to one store for an end-user product.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "For a multi-user agent product where end users connect their own stores, choose public distribution.",
+          "who": "human",
+          "whyHuman": "Only public distribution scales across unrelated merchants' stores.",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Note: custom apps created after 2026-11-20 need an IP allowlist before installing on stores outside your organization.",
+          "who": "human",
+          "whyHuman": "Console configuration.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s6"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Test with your own development store",
+      "effort": "1-2 h",
+      "wait": "none",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Human creates a free development store in the Partner organization.",
+          "who": "human",
+          "whyHuman": "Console action.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Agent builds the per-shop authorize URL: https://{shop}.myshopify.com/admin/oauth/authorize?client_id={client_id}&scope={scopes}&redirect_uri={redirect_uri}&state={nonce}.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p4"
+            ]
+          }
+        },
+        {
+          "text": "Human installs the app on the dev store via the Install app link or the authorize URL, and approves the scopes.",
+          "who": "human",
+          "whyHuman": "Merchant approval click in Shopify admin.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Agent validates the callback: state matches the nonce, HMAC-SHA256 over sorted query params with the client secret matches hmac, and shop matches ^[a-zA-Z0-9][a-zA-Z0-9\\-]*\\.myshopify\\.com$.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Agent exchanges the code: POST https://{shop}.myshopify.com/admin/oauth/access_token with client_id, client_secret, code; a fake client_id returns 400 application_cannot_be_found.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p5"
+            ]
+          }
+        },
+        {
+          "text": "Agent checks the granted scope in the token response and stores the token keyed by shop domain; new apps send expiring=1 and get a 1-hour access token plus a 90-day rotating refresh token.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "App review and publish (public distribution only)",
+      "effort": "2-5 days prep",
+      "wait": "community: 2-6+ weeks",
+      "required": "conditional",
+      "condition": "Trigger: you selected public distribution or want an App Store listing. Custom distribution skips this phase entirely.",
+      "steps": [
+        {
+          "text": "Run the automated checks on the Shopify App Store review page; they must pass before you can submit.",
+          "who": "human",
+          "whyHuman": "Console action; failures block submission.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Agent implements handlers for the mandatory compliance webhooks (customers/data_request, customers/redact, shop/redact); human confirms they are subscribed.",
+          "who": "both",
+          "whyHuman": "Human subscribes in console; agent writes the webhook code.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Create the listing: primary language, privacy policy URL, 1200x1200 app icon, emergency contact email and phone; avoid the word Shopify in URLs and contact emails.",
+          "who": "both",
+          "whyHuman": "Human fills the listing form; agent drafts copy.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "If the app touches customer data, human requests protected customer data access in Settings, Access requests, with minimum-data justification; this cannot be done while the app is under review.",
+          "who": "human",
+          "whyHuman": "Approval decision by Shopify; legal justification required.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s8",
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Human submits for review; statuses run Draft, Submitted, Reviewed, Published; only one new app can be in review at a time, and each published app needs 10+ paid installs before the next new submission.",
+          "who": "human",
+          "whyHuman": "Submission and reviewer email replies are human actions.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4",
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Wait for the reviewer; Shopify publishes no review time, community reports 2-6+ weeks, and each resubmission restarts the queue.",
+          "who": "human",
+          "whyHuman": "Waiting and replying to reviewer emails.",
+          "evidence": {
+            "level": "community",
+            "refs": [
+              "c1",
+              "c2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Launch to end users' stores",
+      "effort": "ongoing",
+      "wait": "none",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "For each connected store, agent takes the {shop} myshopify.com subdomain the end user enters and builds the per-shop authorize URL.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s9",
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Agent redirects the end user, validates the callback (state, HMAC, shop regex), exchanges the code, and stores tokens per shop.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Agent refreshes expiring access tokens with grant_type=refresh_token before expiry and rotates the returned refresh token; on 401 invalid_request it re-runs the full OAuth flow.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Agent handles scope changes: merchants must re-approve new scopes in the Shopify admin the next time they open the app.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "If public, keep compliance webhooks live and the listing accurate; unapproved protected fields are redacted in API responses.",
+          "who": "both",
+          "whyHuman": "Human owns the listing; agent owns webhook uptime.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7",
+              "s8"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "title": "Shopify Partner account",
+      "detail": "Free signup; login goes through accounts.shopify.com and the Dev Dashboard redirects there when logged out.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p1"
+        ]
+      }
+    },
+    {
+      "title": "App with a released version",
+      "detail": "Create the app in the Dev Dashboard and release at least one version with App URL, Allowed redirection URL(s), and Scopes before any store can install it.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Exact redirect URI registration",
+      "detail": "Register https://backend.composio.dev/api/v1/auth-apps/add as an allowed redirection URL; redirect_uri must exactly match it at authorize time.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s9"
+        ]
+      }
+    },
+    {
+      "title": "Public distribution for multi-store products",
+      "detail": "Public distribution requires Shopify app review and a one-time App Store registration fee; custom distribution needs no approval but serves one store or one Plus org.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "Compliance webhooks for App Store distribution",
+      "detail": "customers/data_request, customers/redact, and shop/redact must be subscribed for apps distributed through the App Store.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s7"
+        ]
+      }
+    },
+    {
+      "title": "Listing assets for review",
+      "detail": "Primary language, at least one listing, privacy policy, 1200x1200 icon, emergency contact email and phone; no word Shopify in URLs or contact emails.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s7"
+        ]
+      }
+    },
+    {
+      "title": "Protected customer data request",
+      "detail": "Apps using customer data (orders, customers) must request access in the Dev Dashboard; public apps get it via review, and unapproved fields are redacted.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s8"
+        ]
+      }
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "Per-shop endpoints",
+      "detail": "Authorize and token URLs live on the store's own host, https://{shop}.myshopify.com/admin/oauth/...; the authorize URL 302-redirects to admin.shopify.com/store/{shop}/oauth/authorize with the same params.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p4"
+        ]
+      }
+    },
+    {
+      "title": "No PKCE on the admin flow",
+      "detail": "Verify the state nonce and the HMAC-SHA256 of the callback query using the client secret instead; validate shop against the anchored myshopify.com regex.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Expiring tokens for new apps",
+      "detail": "Public apps created on or after 2026-04-01 and all other apps created on or after 2026-12-01 must send expiring=1; they get a 1-hour access token and a 90-day refresh token that rotates on each use.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "60-day order window",
+      "detail": "read_orders and write_orders only cover orders from the last 60 days; read_all_orders extends this but needs Shopify approval per app.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5"
+        ]
+      }
+    },
+    {
+      "title": "write scopes include read",
+      "detail": "A write_* scope grants its matching read_* scope; check the granted scope list for the write scope, and merchants can modify scopes at install.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Distribution method is immutable",
+      "detail": "You cannot change public to custom or back after selecting; pick based on how many merchants you serve.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3",
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "One app in review at a time",
+      "detail": "Only one new app can be in review per organization, and each published app needs 10+ paid installs before the next new submission; failures trigger escalating cooldowns.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s7"
+        ]
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "situation": "Review returns Paused or feedback (status Reviewed)",
+      "whatToDo": "Fix every reviewer point in one pass, rerun the automated checks, then Submit fixes; repeated resubmissions trigger longer cooldowns.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4",
+          "s7"
+        ]
+      }
+    },
+    {
+      "situation": "Status shows Submission limited",
+      "whatToDo": "Wait until the other new app is published or in cooldown, and until every published app has 10+ paid installs (counts update daily).",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s7"
+        ]
+      }
+    },
+    {
+      "situation": "A restricted scope (read_all_orders, read_shopify_payments, read_users, write_taxes, fulfillment scopes) is rejected",
+      "whatToDo": "Drop the scope or use the documented alternative (for example read_shopify_payments_accounts), or contact Shopify Support with a justification; declaring an unapproved restricted scope fails version creation.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5"
+        ]
+      }
+    },
+    {
+      "situation": "Customer fields come back null or redacted with an errors entry",
+      "whatToDo": "Request protected customer data access in Settings, Access requests with minimum-data reasons; for public apps this is part of review and cannot be applied mid-review.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s8",
+          "s7"
+        ]
+      }
+    },
+    {
+      "situation": "Token exchange returns 400 application_cannot_be_found",
+      "whatToDo": "Check that the client_id belongs to a released app version, that the code was issued for the same shop domain, and that the shop is the myshopify.com subdomain, not a custom domain.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p5"
+        ]
+      }
+    },
+    {
+      "situation": "Custom app install link fails on a store outside your organization",
+      "whatToDo": "Add your server IPs to the app's IP allowlist; required for custom apps created after 2026-11-20 and for all custom apps from 2027-01-01.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s6"
+        ]
+      }
+    }
+  ],
+  "agentCan": [
+    "Build the per-shop authorize URL and the full OAuth code: state nonce, HMAC-SHA256 callback verification, shop regex check, code exchange, granted-scope check (s1, p4, p5).",
+    "Implement expiring-token handling: send expiring=1, store the 1-hour access token and 90-day refresh token per shop, rotate refresh tokens, and re-run OAuth on 401 invalid_request (s1).",
+    "Prepare the version config values (App URL, redirect URI https://backend.composio.dev/api/v1/auth-apps/add, minimal scope list) and the shopify.app.toml for the human to paste in the console (s2, s9).",
+    "Map each agent tool to the minimum Admin API scopes and flag which ones need Shopify approval (s5, s9).",
+    "Write compliance webhook handlers (customers/data_request, customers/redact, shop/redact) and draft the App Store listing copy and privacy policy text (s7).",
+    "Generate the connect link per end user from the {shop} subdomain they enter and run the whole connect flow against a dev store (s9, s2)."
+  ],
+  "humanMust": [
+    "Sign up for the Shopify Partner account and log in at accounts.shopify.com; the Dev Dashboard redirects to login when logged out, and the account uses 2FA (p1).",
+    "Create the app, fill in and release the version in the Dev Dashboard, and copy the Client ID and Client Secret from Settings (s2).",
+    "Paste the credentials into the Composio auth config and keep the Composio redirect URI exactly as registered (s9).",
+    "Select the distribution method; it cannot be changed later, and public distribution means accepting the Partner Program Agreement and API terms plus the one-time App Store fee (s3, s6, s7).",
+    "Submit the app for review, watch the Draft/Submitted/Reviewed/Published statuses, and reply to reviewer emails (s4, s7).",
+    "Provide the emergency contact email and phone and the privacy policy URL required by the listing form (s7)."
+  ],
+  "oauth": {
+    "authorizeUrl": "https://{shop}.myshopify.com/admin/oauth/authorize?client_id={client_id}&scope={comma_separated_scopes}&redirect_uri={redirect_uri}&state={nonce} (302-redirects to admin.shopify.com/store/{shop}/oauth/authorize, tested p4)",
+    "tokenUrl": "https://{shop}.myshopify.com/admin/oauth/access_token (POST, form-encoded client_id, client_secret, code; fake client returns 400 application_cannot_be_found, tested p5)",
+    "pkce": "Not used for the Admin API app flow. Use a state nonce plus HMAC-SHA256 verification of the callback query with the client secret (s1). The shop-domain discovery document (p3) describes the separate customer-account OIDC flow, not admin app OAuth.",
+    "refreshTokens": "New apps must send expiring=1: access token expires in 3600s and a refresh token (90 days, 7776000s) is returned; each refresh returns a new rotating pair, and an expired or invalid refresh token returns 401 {\"error\":\"invalid_request\"}, which means re-run OAuth. Legacy apps get non-expiring offline tokens. Online tokens via grant_options[]=per-user have no refresh token (s1).",
+    "redirectRules": "redirect_uri must exactly match one of the Allowed redirection URL(s) on the released app version. For Composio, register https://backend.composio.dev/api/v1/auth-apps/add and copy it from the Composio auth config screen (s1, s9).",
+    "scopeModel": "Comma-separated Admin API access scopes declared on the app version; the merchant approves them at install and can modify them. write_* includes read_*. Some scopes need per-app Shopify approval (read_all_orders, payments, read_users, taxes, fulfillment). Protected customer data fields are redacted until access is approved (s1, s5, s8)."
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Shopify dev docs: authorization code grant / standalone app OAuth tutorial",
+      "url": "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens/authorization-code-grant",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s2",
+      "title": "Shopify dev docs: Create apps using the Dev Dashboard",
+      "url": "https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s3",
+      "title": "Shopify dev docs: About app distribution",
+      "url": "https://shopify.dev/docs/apps/launch/distribution",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s4",
+      "title": "Shopify dev docs: About the app review process",
+      "url": "https://shopify.dev/docs/apps/launch/app-store-review/review-process",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s5",
+      "title": "Shopify dev docs: API access scopes",
+      "url": "https://shopify.dev/docs/api/usage/access-scopes",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s6",
+      "title": "Shopify dev docs: Select a distribution method",
+      "url": "https://shopify.dev/docs/apps/launch/distribution/select-distribution-method",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s7",
+      "title": "Shopify dev docs: Submit your app for review",
+      "url": "https://shopify.dev/docs/apps/launch/app-store-review/submit-app-for-review",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s8",
+      "title": "Shopify dev docs: Work with protected customer data",
+      "url": "https://shopify.dev/docs/apps/launch/protected-customer-data",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s9",
+      "title": "Composio docs: Shopify toolkit (custom OAuth credentials setup)",
+      "url": "https://docs.composio.dev/toolkits/shopify",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "c1",
+      "title": "Reddit r/shopifyDev: How long does Shopify app review take (2026 reports: 2-3 weeks to 6+ weeks)",
+      "url": "https://www.reddit.com/r/shopifyDev/comments/1qn71lg/how_long_shopify_app_review_take/",
+      "kind": "community",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    },
+    {
+      "id": "c2",
+      "title": "Shopify Community forum: app review delay threads (staff cite a 2-week guideline; reports of 3-5+ weeks)",
+      "url": "https://community.shopify.com/t/app-review-delay/590143",
+      "kind": "community",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    }
+  ],
+  "uncertain": [
+    "The one-time Shopify App Store registration fee amount: the distribution page confirms a fee exists but the amount was not on the pages opened (s3).",
+    "Whether a Draft (not yet approved) public app can be installed on non-development stores via an install link; the docs state approval is required for public distribution but the exact pre-approval install behavior was not confirmed on opened pages.",
+    "Rate-limit differences by approval status: not confirmed on opened pages; Shopify API limits are per store and plan (inferred).",
+    "Any yearly re-verification cycle (for example Built for Shopify re-review): not confirmed on the pages opened.",
+    "Review wait time: Shopify publishes no number; only community reports exist (c1, c2).",
+    "The shop-domain .well-known/openid-configuration (p3) belongs to the customer-account OIDC flow; whether it also serves admin app metadata was not confirmed."
+  ],
+  "corrections": [
+    "The .well-known/openid-configuration on a shop domain (probe p3) is the customer-account OIDC discovery with issuer shopify.com/authentication/..., not the Admin API app OAuth; admin app OAuth lives at per-shop /admin/oauth/authorize and /admin/oauth/access_token (p4, p5).",
+    "There is no review-free multi-store path anymore: unpublished apps were deprecated 2019-12-09, private apps in 2022-01, and admin-created custom apps can no longer be created (s3, s2).",
+    "No dynamic client registration exists for admin apps: POST /admin/oauth/register redirects to the admin login (p6).",
+    "The admin app flow does not use PKCE; it uses a state nonce plus HMAC-SHA256 callback verification with the client secret (s1)."
+  ],
+  "slug": "shopify",
+  "composioManaged": false,
+  "probes": [
+    {
+      "id": "p1",
+      "what": "Does the Shopify Dev Dashboard require login (redirect to auth)?",
+      "request": "GET https://dev.shopify.com/dashboard/",
+      "observedAt": "2026-12-22T15:49:05.177Z",
+      "result": "HTTP 302 | redirects to https://accounts.shopify.com/session-service/login?state=01a29e71-2729-ee65-665b-ff0be87e3b35&ux=developer_signup&verify=1797954545-F68oVuFAY5eOug4k5MHBkdkOY6DxEPV3xUAB8KzxOrs%3D | type text/html | body: HTML page"
+    },
+    {
+      "id": "p2",
+      "what": "Does the legacy Partner Dashboard root require login?",
+      "request": "GET https://partners.shopify.com/",
+      "observedAt": "2026-12-22T15:49:05.177Z",
+      "result": "HTTP 301 | redirects to https://www.shopify.com/partners | type text/html | body: HTML page"
+    },
+    {
+      "id": "p3",
+      "what": "Does a Shopify store expose an OIDC discovery document?",
+      "request": "GET https://example.myshopify.com/.well-known/openid-configuration",
+      "observedAt": "2026-12-22T15:49:05.177Z",
+      "result": "HTTP 200 | type application/json | body: {\"issuer\":\"https:\\/\\/shopify.com\\/authentication\\/2442\",\"token_endpoint\":\"https:\\/\\/shopify.com\\/authentication\\/2442\\/oauth\\/token\",\"authorization_endpoint\":\"https:\\/\\/shopify.com\\/authentication\\/2442\\/oauth\\/authorize\",\"end_session_endpoint\":\"https:\\/\\/shopify.com\\/authentication\\/2442\\/logout\",\"revocation_endpoint\":\"https:\\/\\/shopify.com\\/authentication\\/2442\\/oauth\\/revoke\",\"jwks_uri\":\"https:\\/\\/shopify.com\\/authentication\\/2442\\/.well-known\\/jwks.json\",\"scopes_supported\":[\"openid\",\"email\",\"customer-account-api:full\",\"customer-account-mcp-api:full\",\"dev.ucp.shopping.checkout:manage\",\"dev.ucp.shopping.catalog.search:read\"],\"response_types_supported\":[\"code\"],\"token_endpoint_auth_methods_supported\":[\"client_secret_basic\",\"client_secret_post\",\"private_key_jwt\"],\"token_endpoint_auth_signing_alg_values_supported\":[\"RS256\",\"RS384\",\"RS512\",\"ES256\",\"ES384\",\"ES512\",\"PS256\",\"PS384\",\"PS512\",\"EdDSA\"],\"subject_types_supported\":[\"public\"],\"id_token_signing_alg_values_supported\":[\"RS256\"],\"claims_supported\":[\"iss\",\"sub\",\"aud\",\"exp\",\"iat\",\"nonce\",\"sid\",\"email\",\"email_verified\"],\"code_challenge_methods_supported\":[\"S256\"],\"dpop_signing_alg_values_supported\":[\"ES256\",\"RS256\"],\"authorization_response_iss_parameter_supported\":true,\"client_id_metadata_document_supported\":true,\"grant_types_supported\":[\"authorization_code\",\"refresh_token\",\"urn:ietf:params:oauth:grant-type:jwt-bearer\"],\"ui_locale …(cut)"
+    },
+    {
+      "id": "p4",
+      "what": "Authorize URL with fake client_id: what status/error does Shopify return?",
+      "request": "GET https://example.myshopify.com/admin/oauth/authorize?client_id=fake_client_id_123&scope=read_products&redirect_uri=https%3A%2F%2Fbackend.composio.dev%2Fapi%2Fv1%2Fauth-apps%2Fadd&state=fakestate",
+      "observedAt": "2026-12-22T15:49:05.177Z",
+      "result": "HTTP 302 | redirects to https://admin.shopify.com/store/example/oauth/authorize?client_id=fake_client_id_123&scope=read_products&redirect_uri=https%3A%2F%2Fbackend.composio.dev%2Fapi%2Fv1%2Fauth-apps%2Fadd&state=fakestate"
+    },
+    {
+      "id": "p5",
+      "what": "Token endpoint with fake credentials: what error does Shopify return?",
+      "request": "POST https://example.myshopify.com/admin/oauth/access_token",
+      "observedAt": "2026-12-22T15:49:05.177Z",
+      "result": "HTTP 400 | type text/html | body: HTML page, title \"400 - Oauth error application_cannot_be_found\""
+    },
+    {
+      "id": "p6",
+      "what": "Is there a dynamic client registration endpoint (RFC 7591) on a Shopify store?",
+      "request": "POST https://example.myshopify.com/admin/oauth/register",
+      "observedAt": "2026-12-22T15:49:05.177Z",
+      "result": "HTTP 303 | redirects to https://example.myshopify.com/admin/auth/login?redirect=%2Fadmin%2Foauth%2Fregister%3F | type text/html | body: HTML page"
+    }
+  ],
+  "generatedAt": "2026-12-22",
+  "generatedBy": "live-agent",
+  "audit": {
+    "model": "mistral-large-latest",
+    "durationSec": 154,
+    "searches": 6,
+    "fetches": 10,
+    "probes": 6,
+    "downgraded": 0,
+    "notes": [
+      "No app was created and nobody logged in. Console steps come from documentation, not from a test."
+    ]
+  },
+  "composio": {
+    "slug": "shopify",
+    "url": "https://docs.composio.dev/toolkits/shopify",
+    "authSchemes": [
+      "OAUTH2",
+      "S2S_OAUTH2"
+    ],
+    "managed": "no",
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "checkedAt": "2026-12-22"
+  }
+}

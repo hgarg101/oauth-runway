@@ -1,0 +1,877 @@
+{
+  "slug": "docusign",
+  "name": "DocuSign",
+  "provider": "Docusign",
+  "website": "https://developers.docusign.com",
+  "category": "E-signature",
+  "composioManaged": false,
+  "verdict": "The demo app takes 30 minutes and no approval, but production needs a Go-Live promotion into a paid, eligible Docusign account, and a multi-customer app is classed as a Public integration that Docusign ties to its Partner Program.",
+  "difficulty": 5,
+  "gate": "partner-gated",
+  "glance": {
+    "firstToken": "30 min",
+    "production": "1-2 days, if eligible",
+    "approvalWait": "0-48 hours",
+    "cost": "from $600 per year"
+  },
+  "time": {
+    "toFirstToken": "about 30 min in the demo environment (our estimate)",
+    "toProduction": "same day to 2 days if your production account is eligible; weeks if you first need a sales or partner contract (community reports, no official number)",
+    "approvalWait": "instant in most cases; manual review typically 24-48 hours (Docusign's number). Community threads show plan-eligibility disputes open for weeks.",
+    "activeEffort": "1-2 days of build and setup, plus sales or partner calls if the account is not eligible",
+    "cost": "Developer account free. Production needs a paid account: API plans list from $50/month billed annually ($600/year). Public or embedded use may need a custom-priced plan.",
+    "evidence": {
+      "level": "documented",
+      "refs": [
+        "s1",
+        "s9",
+        "s10",
+        "s12"
+      ]
+    }
+  },
+  "phases": [
+    {
+      "id": "create-app",
+      "title": "Create a free developer account and an integration key",
+      "effort": "15 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Create a free Docusign developer account. It lives in the demo environment, isolated from production.",
+          "who": "human",
+          "whyHuman": "Account creation needs an email, a password and acceptance of terms.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Open Apps and Keys (or the Developer Console, in open beta) and add an app. Docusign generates the integration key, which is your client ID.",
+          "who": "both",
+          "whyHuman": "The page sits behind the developer account login.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Generate a secret key and save it at once. Docusign shows it only one time.",
+          "who": "human",
+          "whyHuman": "The secret is a credential. The human must store it in a secret manager.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Note the API Account ID and User ID shown on the app configuration screen.",
+          "who": "both",
+          "whyHuman": "Needs the logged-in session.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "configure",
+      "title": "Configure the grant type, redirect URI and scopes",
+      "effort": "20-30 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Choose Authorization Code Grant when each end user connects their own Docusign account. Use JWT Grant only for one shared system account.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Add the redirect URI to the app. With Composio, copy it from the Composio dashboard. Composio's toolkit page shows https://backend.composio.dev/api/v1/auth-apps/add.",
+          "who": "both",
+          "whyHuman": "Needs the logged-in Apps and Keys session.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3",
+              "s14"
+            ]
+          }
+        },
+        {
+          "text": "Request the scopes signature and extended. Add impersonation only if you use JWT Grant or your Composio auth config asks for it.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5",
+              "s14"
+            ]
+          }
+        },
+        {
+          "text": "Add the optional privacy policy and terms of use links. Users see them when they grant consent.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Point your config at the demo hosts: account-d.docusign.com for OAuth and demo.docusign.net for the REST API.",
+          "who": "agent",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p1",
+              "p9",
+              "s2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "test",
+      "title": "Test the flow with your own demo account",
+      "effort": "1-3 hours",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Open the authorize URL, sign in to the demo account and grant consent.",
+          "who": "human",
+          "whyHuman": "Needs the account password and a consent click.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Exchange the code at /oauth/token within two minutes, with Basic auth of integration key and secret.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Call /oauth/userinfo once and store account_id and base_uri for each account of the user.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Send a test envelope to {base_uri}/restapi/v2.1/accounts/{account_id}/envelopes. Demo envelopes are not legally valid.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3",
+              "s9"
+            ]
+          }
+        },
+        {
+          "text": "Test the refresh call and confirm the new refresh token works. Refresh about 30 minutes before expiry.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Replace envelope status polling with Docusign Connect webhooks, or poll each envelope at most once per 15 minutes.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s6"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "production-account",
+      "title": "Get a production account that is eligible for Go-Live",
+      "effort": "1-3 hours, more with sales calls",
+      "wait": "none to several weeks (no official number)",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Pick the integration type. An app where many customers connect their own accounts is a Public integration in Docusign's terms.",
+          "who": "human",
+          "whyHuman": "It is a business decision. The type affects billing and cannot change once in review or live.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s10"
+            ]
+          }
+        },
+        {
+          "text": "Buy or reuse a paid production account. You need administrator or developer access to it.",
+          "who": "human",
+          "whyHuman": "Payment and contract acceptance.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Ask Docusign Sales or Developer Support in writing if your plan can hold a promoted key for your integration type, before you pay.",
+          "who": "human",
+          "whyHuman": "Only the account owner can open a sales or support conversation.",
+          "evidence": {
+            "level": "community",
+            "refs": [
+              "s11",
+              "s12"
+            ]
+          }
+        },
+        {
+          "text": "For a Public integration, apply to the Docusign Partner Program. The docs say this type requires it.",
+          "who": "human",
+          "whyHuman": "A partner application needs company details and a legal agreement.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Use a corporate email domain for the production admin. A Docusign employee says a Gmail admin gets the request declined.",
+          "who": "human",
+          "whyHuman": "Needs a company domain mailbox.",
+          "evidence": {
+            "level": "community",
+            "refs": [
+              "s13"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Run Go-Live to promote the key to production",
+      "effort": "30-60 min",
+      "wait": "instant in most cases; manual review typically 24-48 hours (Docusign's number)",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Complete the one-time identity verification of the account administrator when the console asks for it.",
+          "who": "human",
+          "whyHuman": "Identity check with a document photo and a selfie.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s13"
+            ]
+          }
+        },
+        {
+          "text": "In Apps and Keys, select Actions, then Start Go Live or Select Go-Live account, next to the key.",
+          "who": "human",
+          "whyHuman": "Needs the developer login and acceptance of terms.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s10"
+            ]
+          }
+        },
+        {
+          "text": "Log in to the production account in the pop-up and select it.",
+          "who": "human",
+          "whyHuman": "Production admin login.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Watch the status: App is live, Pending approval, In Review or Declined. Docusign emails you when a review passes.",
+          "who": "both",
+          "whyHuman": "The status page and the mailbox belong to the human.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "If declined, fix the stated cause and resubmit. Follow a Verification required link when it shows.",
+          "who": "both",
+          "whyHuman": "Resubmission happens in the logged-in console.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "launch",
+      "title": "Configure production and open to users",
+      "effort": "1-2 hours",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Create a new secret and add the redirect URIs in production. Go-Live copies the key but not these.",
+          "who": "human",
+          "whyHuman": "Production admin login, and a new secret to store.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Switch OAuth hosts to account.docusign.com. The integration key value stays the same.",
+          "who": "agent",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p2",
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Read base_uri from /oauth/userinfo for every user. Production accounts live on different servers, such as NA2, CA or EU.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Connect one real production account end to end before you invite outside users.",
+          "who": "both",
+          "whyHuman": "Needs a real Docusign login and consent.",
+          "evidence": {
+            "level": "inferred",
+            "refs": []
+          }
+        },
+        {
+          "text": "Handle the re-login case: prompt the user to connect again when a refresh call fails.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "title": "Paid production account",
+      "detail": "Go-Live needs a paid production account as the key's management account. Trial and free accounts cannot hold a promoted key. ISV partners may get a free management account.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2",
+          "s13"
+        ]
+      }
+    },
+    {
+      "title": "A plan that supports your integration type",
+      "detail": "The console checks if the production account supports the selected type. If no account shows after login, the plan likely lacks it. Docusign publishes no plan list for this.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "s10"
+        ]
+      }
+    },
+    {
+      "title": "Partner Program for Public integrations",
+      "detail": "Docs say a Public integration requires the Partner Program and an Embedded integration requires ISV Embed licensing. One staff forum reply said a partner account is not required. The two conflict.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2",
+          "s12"
+        ]
+      }
+    },
+    {
+      "title": "Identity verification of the admin",
+      "detail": "Docusign requires a one-time identity verification for most accounts before promotion. A staff reply calls it mandatory where the flow shows it.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s13"
+        ]
+      }
+    },
+    {
+      "title": "OAuth 2.0 and resource limits",
+      "detail": "The integration must use OAuth 2.0, meet the API resource limits and use the correct integration classification.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Administrator or developer access",
+      "detail": "The person who runs Go-Live must be an administrator or have developer access on the production account. The email can differ from the developer account.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "No public listing needed",
+      "detail": "We found no rule that an API integration must be listed. The App Center is an optional channel for extension apps.",
+      "evidence": {
+        "level": "inferred",
+        "refs": []
+      }
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "The 20-call rule is gone",
+      "detail": "Many guides still say you need 20 successful API calls before Go-Live. A Docusign employee announced its removal on 3 Oct 2025. The current Go-Live pages do not mention it.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "s10",
+          "s11",
+          "s1",
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Refresh tokens stop after about 30 days without the extended scope",
+      "detail": "Without extended, each new refresh token keeps the original expiry date. With extended, each refresh gives a full lifetime, typically 30 days. Docusign says the lifetime can change.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3",
+          "s5"
+        ]
+      }
+    },
+    {
+      "title": "Do not hard-code the API base URL",
+      "detail": "Demo uses demo.docusign.net. Production uses {server}.docusign.net, and the server differs per account. Read base_uri from /oauth/userinfo and cache it.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2",
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "Secrets and redirect URIs do not move to production",
+      "detail": "Go-Live copies the integration key with the same value. You must create a new secret and add redirect URIs again in production.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Polling can fail the review and is rate limited",
+      "detail": "Limits are 3,000 calls per hour per account, and a 30-second burst of 200 in demo and 500 in production. More than one status GET per envelope per 15 minutes is a violation that can fail Go-Live review.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "The integration type is hard to undo",
+      "detail": "You cannot change the type once the app is in review or live. A wrong type can cause unexpected billing, and the fix goes through Docusign Support.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "s10"
+        ]
+      }
+    },
+    {
+      "title": "JWT Grant has no refresh token and needs prior consent",
+      "detail": "JWT access tokens last one hour. Each user, or an organization admin, must first grant consent with the impersonation scope. Otherwise the token call returns consent_required.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4",
+          "s8"
+        ]
+      }
+    },
+    {
+      "title": "Discovery does not advertise PKCE or dynamic registration",
+      "detail": "The OpenID document lists only authorization_code and implicit grants and no PKCE methods. The docs still describe PKCE as optional. POST /oauth/register redirects to a 404 page.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p1",
+          "p7",
+          "s3"
+        ]
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "situation": "No production account appears in the Go-Live pop-up, or the Select button stays disabled.",
+      "whatToDo": "The plan likely does not support your integration type. Pick the correct type, or contact Docusign Sales or the Partner team. Community users on Business Pro hit this.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "s10",
+          "s11",
+          "s12"
+        ]
+      }
+    },
+    {
+      "situation": "Sales says your Public integration needs a custom enterprise plan or partner status.",
+      "whatToDo": "Get the plan answer in writing before you buy. Apply to the Partner Program. As a stopgap, test with one customer under a Private custom integration only if Docusign agrees.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "s12"
+        ]
+      }
+    },
+    {
+      "situation": "Status shows Declined with a Verification required link.",
+      "whatToDo": "Complete the administrator identity verification, then retry Go-Live from the same Actions menu.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2"
+        ]
+      }
+    },
+    {
+      "situation": "The request is declined because the admin uses a generic email domain such as Gmail.",
+      "whatToDo": "Make a user on your corporate domain the production admin and resubmit.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "s13"
+        ]
+      }
+    },
+    {
+      "situation": "The console flow stays stuck after you fix eligibility.",
+      "whatToDo": "Open a support case and ask for a manual Go-Live. Staff offered this route in Feb 2026. Support cases need a paid support plan or partner status.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "s11"
+        ]
+      }
+    },
+    {
+      "situation": "The token call returns consent_required or invalid_grant after launch.",
+      "whatToDo": "Send the user through the authorize URL again. Check that the scope set matches the consent, and that the production secret and redirect URI exist.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4",
+          "s8",
+          "p4"
+        ]
+      }
+    }
+  ],
+  "agentCan": [
+    "Write the OAuth config for demo and production hosts and switch between them with one setting.",
+    "Build the code exchange, refresh logic and the userinfo call that stores base_uri per account.",
+    "Run the unauthenticated endpoint checks and the full demo test once a human has consented.",
+    "Replace status polling with Connect webhooks so the app stays inside the resource limits.",
+    "Draft the privacy policy and terms pages, and the written plan question for Docusign Sales.",
+    "Prepare a Go-Live checklist: integration type, redirect URIs to re-add, secrets to rotate."
+  ],
+  "humanMust": [
+    "Create the developer account and save the secret key, which shows only once.",
+    "Decide the integration type, since it affects billing and cannot change later.",
+    "Buy the paid production plan or sign the partner or enterprise contract.",
+    "Pass the one-time identity verification with a document photo and selfie.",
+    "Log in to the production account during Go-Live and accept the terms.",
+    "Create the production secret and re-add redirect URIs in the production console.",
+    "Open support or sales cases when eligibility is refused."
+  ],
+  "oauth": {
+    "authorizeUrl": "https://account.docusign.com/oauth/auth (demo: https://account-d.docusign.com/oauth/auth)",
+    "tokenUrl": "https://account.docusign.com/oauth/token (demo: https://account-d.docusign.com/oauth/token)",
+    "pkce": "supported",
+    "refreshTokens": "Access token 8 hours; refresh token about 30 days from first login, or a rolling 30 days with the extended scope; JWT Grant gives 1-hour tokens and no refresh token.",
+    "redirectRules": "Exact match with a registered URI, including slashes; no fragment; localhost works for tests; demo and production lists are separate.",
+    "scopeModel": "Scopes go in the authorize request; signature covers most eSignature calls, extended prolongs refresh, impersonation is for JWT; the user consents once per scope set and no scope has a separate review."
+  },
+  "probes": [
+    {
+      "id": "p1",
+      "what": "Does the demo environment publish an OpenID discovery document, and what does it advertise?",
+      "request": "GET https://account-d.docusign.com/.well-known/openid-configuration",
+      "result": "200. Issuer https://account-d.docusign.com/. grant_types_supported: authorization_code, implicit. 350 scopes listed, including signature, extended, impersonation. Auth methods client_secret_basic and client_secret_post. No PKCE field and no registration_endpoint.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p2",
+      "what": "Does production have the same document on its own host?",
+      "request": "GET https://account.docusign.com/.well-known/openid-configuration",
+      "result": "200. Issuer https://account.docusign.com/ with authorize and token endpoints on account.docusign.com. Same shape as demo.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p3",
+      "what": "How does the authorize URL answer a fake client_id?",
+      "request": "GET https://account-d.docusign.com/oauth/auth?response_type=code&scope=signature&client_id=00000000-0000-0000-0000-000000000000&redirect_uri=https://example.com/callback",
+      "result": "200 with a JavaScript login app marked environment DEMO. No redirect to the fake redirect_uri. Any client error renders only in a browser, so curl could not read it. Production host also returned 200.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p4",
+      "what": "What is the token endpoint error shape for fake credentials?",
+      "request": "POST https://account-d.docusign.com/oauth/token (Basic fakeid:fakesecret, grant_type=authorization_code, code=fake)",
+      "result": "400 {\"error\":\"invalid_grant\"}. Same answer for grant_type=refresh_token with a fake token. No error_description.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p5",
+      "what": "Does the token endpoint accept the JWT bearer grant, which discovery does not list?",
+      "request": "POST https://account-d.docusign.com/oauth/token (grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer, assertion=fake)",
+      "result": "400 {\"error\":\"invalid_grant\",\"error_description\":\"user_not_found\"}. The grant is recognised even though discovery omits it.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p6",
+      "what": "How does userinfo answer without a valid token?",
+      "request": "GET https://account-d.docusign.com/oauth/userinfo (no token, then Authorization: Bearer fake)",
+      "result": "400 with no token and 401 with a fake token. Both bodies say {\"error\":\"internal_server_error\",\"reference_id\":...}, which is a misleading error name.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p7",
+      "what": "Is there a dynamic client registration endpoint?",
+      "request": "POST https://account-d.docusign.com/oauth/register with {}; GET https://account-d.docusign.com/.well-known/oauth-authorization-server",
+      "result": "302 to /error/404?aspxerrorpath=/oauth/register. The oauth-authorization-server path gives 302 to the login home. No dynamic registration found.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p8",
+      "what": "Does the Apps and Keys page need a login?",
+      "request": "GET https://apps-d.docusign.com/admin/apps-and-keys",
+      "result": "200 with an app shell and no redirect. curl could not tell the login state, because the page renders in JavaScript. Result is inconclusive.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p9",
+      "what": "Does the demo REST API host answer, and how does it reject a call with no token?",
+      "request": "GET https://demo.docusign.net/restapi/v2.1/accounts/1/envelopes",
+      "result": "401 {\"errorCode\":\"PARTNER_AUTHENTICATION_FAILED\",\"message\":\"The specified Integrator Key was not found or is disabled. An Integrator key was not specified.\"}",
+      "observedAt": "2026-12-22"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Docusign Developer: Go-Live (platform)",
+      "url": "https://developers.docusign.com/platform/go-live/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s2",
+      "title": "Docusign Developer: eSignature REST API Go-Live",
+      "url": "https://developers.docusign.com/docs/esign-rest-api/go-live/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s3",
+      "title": "Docusign Developer: How to get an access token with Authorization Code Grant",
+      "url": "https://developers.docusign.com/platform/auth/authcode/authcode-get-token/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s4",
+      "title": "Docusign Developer: How to get an access token with JWT Grant",
+      "url": "https://developers.docusign.com/platform/auth/jwt/jwt-get-token/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s5",
+      "title": "Docusign Developer: Authentication scopes reference",
+      "url": "https://developers.docusign.com/platform/auth/reference/scopes/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s6",
+      "title": "Docusign Developer: Resource limits",
+      "url": "https://developers.docusign.com/platform/resource-limits/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s7",
+      "title": "Docusign Developer: Build an integration",
+      "url": "https://developers.docusign.com/platform/build-integration/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s8",
+      "title": "Docusign Developer: Consent",
+      "url": "https://developers.docusign.com/platform/auth/consent/",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s9",
+      "title": "Docusign blog: Docusign plans and pricing (last updated October 2026)",
+      "url": "https://www.docusign.com/blog/docusign-plans-and-pricing",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s10",
+      "title": "Docusign Community: No More 20 API Calls, the streamlined Go-Live experience (Docusign employee, 3 Oct 2025)",
+      "url": "https://community.docusign.com/go-live-70/no-more-20-api-calls-introducing-the-streamlined-integration-go-live-experience-in-apps-keys-25623",
+      "kind": "community",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s11",
+      "title": "Docusign Community: Technical review passed but account eligibility issue (Feb 2026)",
+      "url": "https://community.docusign.com/go-live-70/urgent-technical-review-passed-but-account-eligibility-issue-account-id-26427",
+      "kind": "community",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s12",
+      "title": "Docusign Community: Go-Live eligibility question, Public integration for a small ISV (Jul-Nov 2026)",
+      "url": "https://community.docusign.com/go-live-70/go-live-eligibility-question-isv-connector-public-integration-for-a-small-isv-27321",
+      "kind": "community",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s13",
+      "title": "Docusign Community: Go-Live requirements, corporate email and plan eligibility (Jun 2026)",
+      "url": "https://community.docusign.com/developer-tools-175/questions-about-go-live-requirements-corporate-email-and-plan-eligibility-27277",
+      "kind": "community",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s14",
+      "title": "Composio docs: Docusign toolkit",
+      "url": "https://docs.composio.dev/toolkits/docusign",
+      "kind": "community",
+      "accessed": "2026-12-22"
+    }
+  ],
+  "uncertain": [
+    "Which exact plans can hold a promoted key. The pricing blog marks APIs as included in Business Pro and the API plans, but two 2026 forum users report Business Pro rejected at promotion.",
+    "Whether a Public integration needs Partner Program membership today. Docs say yes. A staff forum reply in July 2026 said no. Later user reports say sales asked for a custom enterprise plan. Staff did not answer the follow-ups.",
+    "Partner Program eligibility, fees and approval time. The partner page we read states none. A forum user quoted a rule of one year in business and 20 employees, which we could not confirm.",
+    "What triggers a manual Go-Live review instead of instant promotion. Docusign gives no criteria.",
+    "Real review times. The 24-48 hours figure is Docusign's own. We did not run a Go-Live, because it needs a paid account.",
+    "Whether the Starter API plan at $50 per month allows a multi-customer app. The official pricing page for API plans did not load in this session.",
+    "The exact Composio redirect URI. The brief value is /api/v3/toolkits/auth/callback. The Composio Docusign page shows https://backend.composio.dev/api/v1/auth-apps/add. Copy the one your dashboard shows.",
+    "PKCE details. The docs describe it as optional with method S256, but the discovery document does not advertise it and we did not test it with a real client.",
+    "The fake-client error on the authorize page and the login gate on Apps and Keys. Both pages render in JavaScript, so curl could not read them.",
+    "Admin consent rules for external apps, such as a claimed domain. The consent page mentions a special scope but lists no requirements.",
+    "How the Developer Console (open beta) and Docusign IAM plans change app setup. The IAM plan table lists APIs as Contact sales.",
+    "Whether end users of your app need a specific plan on their own Docusign account for API calls made on their behalf."
+  ],
+  "corrections": [
+    "First believed: Go-Live needs 20 or more consecutive successful API calls in demo plus an API review of those calls. Corrected: a Docusign employee post of 3 Oct 2025 removed the rule, a staff reply of 9 Feb 2026 repeated that, and the current Go-Live pages do not mention it.",
+    "First believed: any paid plan with API access is enough for promotion. Corrected: the console checks plan support per integration type, and 2026 forum reports show Business Pro accounts refused.",
+    "First believed: review always follows submission. Corrected: Docusign says eligible apps go live at once in most cases, and only flagged apps get a manual review of typically 24-48 hours.",
+    "First believed: the OpenID discovery document lists every grant. Corrected: it lists only authorization_code and implicit, yet the token endpoint recognised the JWT bearer grant in probe p5.",
+    "First believed: the Composio redirect URI for Docusign is the v3 callback. Corrected: the Composio Docusign toolkit page shows a different v1 URL, so the dashboard value is the one to register."
+  ],
+  "generatedAt": "2026-12-22",
+  "generatedBy": "seed-research",
+  "composio": {
+    "slug": "docusign",
+    "url": "https://docs.composio.dev/toolkits/docusign",
+    "authSchemes": [
+      "OAUTH2"
+    ],
+    "managed": "no",
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "checkedAt": "2026-12-22"
+  }
+}

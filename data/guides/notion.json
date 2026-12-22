@@ -1,0 +1,881 @@
+{
+  "slug": "notion",
+  "name": "Notion",
+  "provider": "Notion",
+  "website": "https://www.notion.com",
+  "category": "Docs and wiki",
+  "composioManaged": true,
+  "verdict": "You can create a public Notion OAuth integration and connect outside users the same day; Notion reviews only the optional Marketplace listing.",
+  "difficulty": 2,
+  "gate": "none",
+  "glance": {
+    "firstToken": "15-30 min",
+    "production": "same day",
+    "approvalWait": "none",
+    "cost": "free"
+  },
+  "time": {
+    "toFirstToken": "15-30 min (our estimate, not a Notion number)",
+    "toProduction": "Same day. Notion's docs say OAuth works without Marketplace submission or review.",
+    "approvalWait": "None for OAuth. For the optional Marketplace listing, Notion says to expect a reply within 5-10 business days.",
+    "activeEffort": "1-3 hours for OAuth and token storage. Add 2-4 hours if you prepare a Marketplace listing (our estimate).",
+    "cost": "No fee is named in Notion's developer docs. Rate limits depend on the user's workspace plan.",
+    "evidence": {
+      "level": "documented",
+      "refs": [
+        "s1",
+        "s3",
+        "s7"
+      ]
+    }
+  },
+  "phases": [
+    {
+      "id": "create-app",
+      "title": "Create a public integration in the Developer portal",
+      "effort": "10 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Sign in to Notion and switch to the workspace that will be the development workspace. You cannot change it later.",
+          "who": "human",
+          "whyHuman": "Needs a Notion login. On Free and Plus plans only a workspace owner can create connections.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s12"
+            ]
+          }
+        },
+        {
+          "text": "Open app.notion.com/developers/connections and select New connection.",
+          "who": "human",
+          "whyHuman": "The portal sits behind the Notion login.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Enter a connection name and choose OAuth as the authentication method.",
+          "who": "both",
+          "whyHuman": "The name is a brand decision and users see it on the consent prompt.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Set Installable in to Any workspace. This makes the integration public. The choice is permanent.",
+          "who": "human",
+          "whyHuman": "It is an irreversible business decision. A wrong choice means you must create a new connection.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Add your redirect URIs and select Create connection.",
+          "who": "both",
+          "whyHuman": "The agent supplies the exact URI. The human clicks Create in the logged-in portal.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "configure",
+      "title": "Configure capabilities, redirect URI and credentials",
+      "effort": "15-30 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "On the Configuration tab, choose the smallest set of capabilities: read, update or insert content, comments, and user information level.",
+          "who": "both",
+          "whyHuman": "The agent proposes the set from your tool list. The human confirms it in the portal.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s5"
+            ]
+          }
+        },
+        {
+          "text": "Register the redirect URI your backend uses. With Composio, copy it from the Composio dashboard. Composio's toolkit page shows https://backend.composio.dev/api/v1/auth-apps/add.",
+          "who": "both",
+          "whyHuman": "The value must be pasted into the logged-in portal.",
+          "evidence": {
+            "level": "community",
+            "refs": [
+              "s13"
+            ]
+          }
+        },
+        {
+          "text": "Copy the OAuth client ID, client secret and authorization URL from the Configuration tab into your secret store.",
+          "who": "human",
+          "whyHuman": "The client secret is a credential. Keep it out of chat logs, source code and agents.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Build the authorize link with client_id, redirect_uri, response_type=code, owner=user and a random state value.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Write the token exchange: POST JSON to /v1/oauth/token with HTTP Basic auth of client ID and secret.",
+          "who": "agent",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "s1",
+              "p2"
+            ]
+          }
+        },
+        {
+          "text": "Optionally add a public Notion page URL as a template that users can duplicate during consent.",
+          "who": "both",
+          "whyHuman": "A human must choose and publish the template page.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "test",
+      "title": "Test with your own workspace",
+      "effort": "30-60 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Open the authorization URL, review the capability prompt, pick 1 or 2 test pages in the page picker and select Allow access.",
+          "who": "human",
+          "whyHuman": "Consent needs a logged-in Notion user who has full access to the pages.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Exchange the code and store access_token, refresh_token, bot_id, workspace_id and owner for each authorization.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Call GET /v1/users/me with the Bearer token and a Notion-Version header to confirm the token works.",
+          "who": "agent",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p7",
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Run the refresh_token grant once and save the new access token and the new refresh token.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Test the Cancel path. Notion returns error=access_denied to your redirect URI.",
+          "who": "both",
+          "whyHuman": "A human must click Cancel on the consent screen.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Request a page the user did not select and confirm your app shows a clear message.",
+          "who": "agent",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s1",
+              "s4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "launch",
+      "title": "Launch to outside users",
+      "effort": "30 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Put the Add to Notion link in your product. Any Notion workspace can now authorize the integration.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Key stored tokens by bot_id. Each member of a workspace authorizes separately and gets separate tokens.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s8"
+            ]
+          }
+        },
+        {
+          "text": "Throttle per connection: 180 requests per minute on most plans, 600 on Business and Enterprise.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Write a help note for users on Enterprise workspaces: their owner may need to approve the connection first.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s11"
+            ]
+          }
+        },
+        {
+          "text": "Share the connection with a second teammate so one person leaving does not orphan it.",
+          "who": "human",
+          "whyHuman": "Only the creator owns a public integration by default. Sharing happens in the logged-in portal.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "List on the Notion Marketplace",
+      "effort": "2-4 hours",
+      "wait": "5-10 business days to hear back, per Notion's FAQ",
+      "required": "conditional",
+      "condition": "Only if you want Notion users to find your integration in the Marketplace. OAuth works without it.",
+      "steps": [
+        {
+          "text": "Draft the listing name, description, category, tags, images and logo.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Open the Marketplace listing dashboard, select Listings, Connections, then Publish a connection, and link your public connection.",
+          "who": "human",
+          "whyHuman": "Needs a login. You must be a connection owner and an owner or admin of the Marketplace profile.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Submit the listing for review. You cannot edit it while the review is pending.",
+          "who": "human",
+          "whyHuman": "Submission is an irreversible click made under your company's name.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Answer the review email. Fix the points Notion names and resubmit if the listing is not approved.",
+          "who": "both",
+          "whyHuman": "The feedback arrives by email to a human. The agent can draft the fixes.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mcp-alternative",
+      "title": "Alternative path: Notion's hosted MCP server",
+      "effort": "1-2 hours",
+      "wait": "none",
+      "required": "conditional",
+      "condition": "Only if your agent can speak MCP and you prefer Notion's tools over the REST API. No portal app is needed.",
+      "steps": [
+        {
+          "text": "Read the OAuth metadata at https://mcp.notion.com/.well-known/oauth-authorization-server.",
+          "who": "agent",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p4",
+              "s9"
+            ]
+          }
+        },
+        {
+          "text": "Get a client ID. Publish a Client ID Metadata Document, or register once at https://mcp.notion.com/register.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s9",
+              "p4"
+            ]
+          }
+        },
+        {
+          "text": "Run the authorization code flow with PKCE S256 and the resource parameter set to the MCP URL.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s9",
+              "p4"
+            ]
+          }
+        },
+        {
+          "text": "Have each user approve access in the browser. Guests cannot connect.",
+          "who": "human",
+          "whyHuman": "The default MCP flow needs a person to approve in the browser.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s10"
+            ]
+          }
+        },
+        {
+          "text": "Refresh by the expires_in value. MCP access tokens last about 8 hours since July 2026.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s8",
+              "s9"
+            ]
+          }
+        },
+        {
+          "text": "Use the Streamable HTTP endpoint /mcp. The legacy /sse endpoint retires on 23 February 2027.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s10"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "title": "A Notion account with the right to create connections",
+      "detail": "On Free and Plus plans only workspace owners can create connections. On Business and Enterprise, owners can allow members or groups.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s12"
+        ]
+      }
+    },
+    {
+      "title": "A development workspace you will keep",
+      "detail": "The workspace you are in at creation becomes the development workspace. The connection shows in the portal only there. It cannot be changed.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Installation scope set to Any workspace",
+      "detail": "This is what makes an OAuth integration public. A scoped integration cannot be widened or listed later. You must create a new one.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2",
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "At least one redirect URI",
+      "detail": "You enter redirect URIs when you create the connection. With 2 or more registered, send redirect_uri in the token request too.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "A backend that keeps the client secret",
+      "detail": "The token endpoint uses HTTP Basic auth with the client ID and secret. The REST OAuth docs describe no PKCE or public client option.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "Storage for a rotating token pair per authorization",
+      "detail": "Each refresh returns a new access token and a new refresh token. Store the pair with bot_id and workspace_id.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Listing assets, only for the Marketplace",
+      "detail": "The listing needs a name, description, category, tags, images and logo. Notion's team reviews every submission.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "There are no scopes in the URL",
+      "detail": "The authorize URL takes client_id, redirect_uri, response_type, owner and state. Capabilities are fixed on the integration in the portal.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s5"
+        ]
+      }
+    },
+    {
+      "title": "The user decides which pages you see",
+      "detail": "The page picker shows only pages where the user has full access. A parent page also grants its child pages. Unselected pages stay invisible to you.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "Changing capabilities forces re-consent",
+      "detail": "After you change capabilities, users of a public connection must authenticate again before the new set applies to them.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5"
+        ]
+      }
+    },
+    {
+      "title": "One authorization per user, not per workspace",
+      "detail": "Only the user who authorized can use the connection. Each workspace member must run the OAuth flow. Do not key tokens by workspace_id.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "New connections get a fresh token pair on every authorization",
+      "detail": "Since 8 June 2026, new public connections mint a new access and refresh token each time a user authorizes. Older connections keep the old behaviour.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s8"
+        ]
+      }
+    },
+    {
+      "title": "Rate limits follow the user's plan, not your approval status",
+      "detail": "Each connection gets 180 requests per minute, or 600 on Business and Enterprise workspaces. A shared per-workspace budget also applies. Listing changes nothing.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s7"
+        ]
+      }
+    },
+    {
+      "title": "Enterprise owners can block your connection",
+      "detail": "On Enterprise, owners can restrict which connections members install and keep an approved list. A blocked user sees a lock.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s11"
+        ]
+      }
+    },
+    {
+      "title": "Composio's documented redirect URI differs by page",
+      "detail": "Composio's Notion page shows https://backend.composio.dev/api/v1/auth-apps/add. Other Composio docs show the /api/v3/toolkits/auth/callback URL. Copy the value from your dashboard.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "s13"
+        ]
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "situation": "You created the integration with selected workspaces and now need any workspace to install it.",
+      "whatToDo": "Create a new connection with Any workspace. Update your client ID and secret. Ask existing users to authorize again.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "situation": "A user on an Enterprise workspace sees a lock and cannot install your connection.",
+      "whatToDo": "Ask the user to request approval from their workspace owner. Give them your connection name and a short security summary to forward.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s11"
+        ]
+      }
+    },
+    {
+      "situation": "The API returns errors for a page the user expects you to reach.",
+      "whatToDo": "The user did not share that page. Send them through the authorization URL again so they can add pages in the page picker.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "situation": "Refresh returns invalid_grant.",
+      "whatToDo": "Treat the refresh token as dead. Stop retrying and send the user through the authorization URL again. Check that you saved the newest refresh token.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s6",
+          "s9"
+        ]
+      }
+    },
+    {
+      "situation": "Notion does not approve your Marketplace listing.",
+      "whatToDo": "Read the email. Notion names brand or trademark issues, quality concerns and unmet baseline criteria. Fix them and resubmit. OAuth keeps working meanwhile.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "situation": "You cannot find the connection in the Developer portal.",
+      "whatToDo": "Switch to the development workspace in the sidebar. A public integration appears only there, and only for its owners.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    }
+  ],
+  "agentCan": [
+    "Write the authorize link, the token exchange and the refresh logic with rotating refresh tokens.",
+    "Propose the smallest capability set from your agent's tool list.",
+    "Run the endpoint probes and the post-consent API checks.",
+    "Draft the Marketplace listing text, tags and image brief.",
+    "Build an MCP client with discovery, client registration and PKCE as an alternative path.",
+    "Write user help text for the page picker and for blocked Enterprise workspaces.",
+    "Add per-connection throttling for 180 and 600 requests per minute."
+  ],
+  "humanMust": [
+    "Log in to Notion and create the connection in the Developer portal.",
+    "Choose the development workspace and the Any workspace scope. Both are permanent.",
+    "Copy the client secret into a secret store.",
+    "Click Allow access and pick pages during the consent test.",
+    "Decide whether a Marketplace listing is worth the review, then submit it.",
+    "Answer Notion's review email and add a second connection owner."
+  ],
+  "oauth": {
+    "authorizeUrl": "https://api.notion.com/v1/oauth/authorize",
+    "tokenUrl": "https://api.notion.com/v1/oauth/token",
+    "pkce": "Not described for the REST OAuth flow, which uses a client secret. Required (S256) on the hosted MCP server.",
+    "refreshTokens": "Returned with every token response. Each refresh rotates both tokens. REST token lifetime is not documented; read expires_in. MCP access tokens last about 8 hours.",
+    "redirectRules": "Register redirect URIs at creation. Send redirect_uri in the token request if it was in the authorize URL or if 2 or more are registered. HTTPS and localhost rules are not stated.",
+    "scopeModel": "No scopes. Capabilities are set on the integration in the portal. Each user grants specific pages in the page picker."
+  },
+  "probes": [
+    {
+      "id": "p1",
+      "what": "How the authorize endpoint answers a fake client_id.",
+      "request": "GET https://api.notion.com/v1/oauth/authorize?client_id=00000000-0000-0000-0000-000000000000&response_type=code&owner=user&redirect_uri=https%3A%2F%2Fexample.com%2Fcb",
+      "result": "302 to https://app.notion.com/install-integration with the same query. The API does not validate client_id itself. Validation happens in the web app after login.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p2",
+      "what": "The token endpoint error shape with fake credentials.",
+      "request": "POST https://api.notion.com/v1/oauth/token with Basic auth fakeid:fakesecret and JSON body grant_type=authorization_code, code=fake",
+      "result": "401 with {\"error\":\"invalid_client\",\"request_id\":\"...\"}. The same request with no Authorization header and grant_type=refresh_token also returned 401 invalid_client.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p3",
+      "what": "Whether the REST API publishes OAuth or OpenID discovery documents.",
+      "request": "GET https://api.notion.com/.well-known/oauth-authorization-server and GET https://api.notion.com/.well-known/openid-configuration",
+      "result": "Both 400 with code invalid_request_url. https://www.notion.so/.well-known/openid-configuration returned 404. No discovery for the REST OAuth flow.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p4",
+      "what": "Whether the hosted MCP server publishes OAuth metadata and a dynamic client registration endpoint.",
+      "request": "GET https://mcp.notion.com/.well-known/oauth-authorization-server",
+      "result": "200. registration_endpoint is https://mcp.notion.com/register. code_challenge_methods_supported is [S256]. client_id_metadata_document_supported is true. Grants: authorization_code, refresh_token, jwt-bearer. We did not POST to /register.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p5",
+      "what": "How the MCP endpoint answers an unauthenticated request.",
+      "request": "POST https://mcp.notion.com/mcp with a JSON-RPC initialize body and no token",
+      "result": "401 with WWW-Authenticate: Bearer, resource_metadata=https://mcp.notion.com/.well-known/oauth-protected-resource/mcp, scope=\"default\". The resource metadata names itself Notion MCP (Beta).",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p6",
+      "what": "Whether the Developer portal page needs a login, from status codes only.",
+      "request": "GET https://app.notion.com/developers/connections and GET https://www.notion.so/my-integrations",
+      "result": "The first returned 200 with no redirect. The second returned 301 to https://www.notion.so/developers/connections. The app shell loads without login, so status codes do not show the login wall.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p7",
+      "what": "The REST API error shape without a token.",
+      "request": "GET https://api.notion.com/v1/users/me with header Notion-Version: 2022-06-28 and no Authorization",
+      "result": "401 with code unauthorized and message: Authorization header must use the format \"Bearer <token>\".",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p8",
+      "what": "Whether a token introspection endpoint exists for the REST OAuth flow.",
+      "request": "POST https://api.notion.com/v1/oauth/introspect with JSON body token=fake and no client auth",
+      "result": "401 with {\"error\":\"invalid_client\"}. The endpoint exists and needs client credentials.",
+      "observedAt": "2026-12-22"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Notion Developers: Authorization guide",
+      "url": "https://developers.notion.com/guides/authorization/overview",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s2",
+      "title": "Notion Developers: Public integrations",
+      "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s3",
+      "title": "Notion Developers: List on the Marketplace",
+      "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s4",
+      "title": "Notion Developers: Connections and tokens overview",
+      "url": "https://developers.notion.com/guides/connections-and-tokens/overview",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s5",
+      "title": "Notion API reference: Capabilities",
+      "url": "https://developers.notion.com/reference/capabilities",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s6",
+      "title": "Notion API reference: Create a token",
+      "url": "https://developers.notion.com/reference/create-a-token",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s7",
+      "title": "Notion API reference: Request limits",
+      "url": "https://developers.notion.com/reference/request-limits",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s8",
+      "title": "Notion Developers: Changelog",
+      "url": "https://developers.notion.com/page/changelog",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s9",
+      "title": "Notion Developers: Build an MCP client for Notion",
+      "url": "https://developers.notion.com/guides/mcp/build-mcp-client",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s10",
+      "title": "Notion Developers: Connect to Notion MCP",
+      "url": "https://developers.notion.com/docs/get-started-with-mcp",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s11",
+      "title": "Notion Help: Add and manage connections with the API",
+      "url": "https://www.notion.com/help/add-and-manage-connections-with-the-api",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s12",
+      "title": "Notion Help: Create connections with the Notion API",
+      "url": "https://www.notion.com/help/create-integrations-with-the-notion-api",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s13",
+      "title": "Composio docs: Notion toolkit",
+      "url": "https://docs.composio.dev/toolkits/notion",
+      "kind": "community",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s14",
+      "title": "Notion Developers: MCP security best practices",
+      "url": "https://developers.notion.com/guides/mcp/mcp-security-best-practices",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    }
+  ],
+  "uncertain": [
+    "How long a REST OAuth access token lasts. The token schema has an optional expires_in field, but no page we read gives a number or says tokens never expire.",
+    "How long a REST refresh token lasts, and whether it dies after a period without use.",
+    "Whether the portal form still asks for company name, website, privacy policy URL, terms URL and support email. Current docs name only connection name, authentication method, redirect URIs and installation scope. We could not open the form without a login.",
+    "What the Marketplace security review checks. The public integrations page says listed connections undergo a Notion security review, but gives no criteria. The linked best practices page returned 404 to us.",
+    "Redirect URI rules for the REST flow: HTTPS only, exact match, and localhost are not stated in the docs we read.",
+    "Real review durations. We found no community reports. The 5-10 business days figure is Notion's own FAQ and describes time to hear back, not time to approval.",
+    "Whether the MCP OAuth consent uses a page picker or grants everything the user can access. We did not run the flow.",
+    "Whether Notion limits or reviews clients that register at the MCP registration endpoint. We did not POST to /register. Enterprise owners can limit which MCP clients members connect.",
+    "Whether Composio accepts a Notion refresh token and rotates it correctly. We did not test a Composio auth config.",
+    "Whether any fee or paid plan applies to developers. The docs we read name none."
+  ],
+  "corrections": [
+    "We expected a form with company name, website, privacy policy, terms and support email to make an integration public. Current docs make it public through the Any workspace installation scope at creation, and list none of those fields.",
+    "We expected an internal integration could be switched to public later. Current docs say installation scope is set once at creation and cannot be changed.",
+    "We expected Notion access tokens never expire. Token responses now include a refresh_token and an optional expires_in, and docs describe a rotating refresh grant.",
+    "We expected an Integration gallery. Notion now calls it the Marketplace, with a separate Listings dashboard and its own review.",
+    "We expected going public to need review. Docs say Marketplace submission or review is not required to start OAuth authorization.",
+    "The old URL developers.notion.com/docs/list-on-the-marketplace returned 404. The page now lives under guides/connections-and-tokens/public-integrations/marketplace-listing.",
+    "The brief's Composio redirect URI is the /api/v3/toolkits/auth/callback URL. Composio's Notion page shows https://backend.composio.dev/api/v1/auth-apps/add instead."
+  ],
+  "generatedAt": "2026-12-22",
+  "generatedBy": "seed-research",
+  "composio": {
+    "slug": "notion",
+    "url": "https://docs.composio.dev/toolkits/notion",
+    "authSchemes": [
+      "OAUTH2",
+      "API_KEY"
+    ],
+    "managed": "yes",
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "checkedAt": "2026-12-22"
+  }
+}

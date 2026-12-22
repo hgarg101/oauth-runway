@@ -1,0 +1,115 @@
+{
+  "slug": "linkedin",
+  "checkedAt": "2026-12-22",
+  "claims": [
+    {
+      "claim": "Community Management API has no official review time; the community figure is 1-4 weeks per review, and the blog's '10-20 days' line refers to Meta.",
+      "where": "time.approvalWait, uncertain[0]",
+      "method": "re-read source s14 (raw HTML) and s4, s8",
+      "sourceUrl": "https://singhamandeep.com/linkedin-community-management-api-access/",
+      "verdict": "corrected",
+      "finding": "Blog says review \"commonly takes one to four weeks\". Its FAQ also says \"LinkedIn's review takes 10–20 days\"; a separate footer line says the same for Meta. Official s8 only says 'in a timely manner'.",
+      "change": "Added the 10-20 days figure to time.approvalWait and time.toProduction, rewrote uncertain[0], added a corrections line. Glance and verdict unchanged (1-4 weeks still the outer range)."
+    },
+    {
+      "claim": "Setup is free. LinkedIn's pages list no fee and no paid security assessment.",
+      "where": "time.cost, glance.cost",
+      "method": "re-read sources s4, s5, s8, s9",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+      "verdict": "confirmed",
+      "finding": "No fee, price or paid assessment appears on the app review, access tiers, partner support or FAQ pages. This is absence of a fee statement, not a stated 'free'.",
+      "change": ""
+    },
+    {
+      "claim": "Sign In with LinkedIn (OpenID Connect) and Share on LinkedIn are self-serve; all other products need LinkedIn's approval.",
+      "where": "oauth.scopeModel, phases[1].steps[0-1]",
+      "method": "re-read source s3 and s5",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access",
+      "verdict": "corrected",
+      "finding": "s3 confirms profile, email and w_member_social are open and added by self-service. But s5 lists Events Management API as \"a self-serve API product on request\".",
+      "change": "Reworded oauth.scopeModel to mention Events Management API. Added a corrections line."
+    },
+    {
+      "claim": "Community Management API is only for registered legal organizations with a verified business email; personal emails fail vetting.",
+      "where": "requirements[2], requirements[3]",
+      "method": "re-read source s4",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+      "verdict": "confirmed",
+      "finding": "Page says APIs are \"only available to registered legal organizations for commercial use cases only\" and \"Personal email addresses won't pass the vetting process.\"",
+      "change": ""
+    },
+    {
+      "claim": "Access tokens last 60 days. Programmatic refresh tokens go to approved Marketing Developer Platform partners only, last 365 days and do not reset.",
+      "where": "gotchas[0], gotchas[1], oauth.refreshTokens",
+      "method": "re-read source s1 and s2",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/programmatic-refresh-tokens",
+      "verdict": "confirmed",
+      "finding": "s2: refresh tokens are \"for all approved Marketing Developer Platform (MDP) partners\"; TTL stays 365 days. s1: \"available for a limited set of partners\"; all access tokens have a 60-day lifespan.",
+      "change": ""
+    },
+    {
+      "claim": "Community Management API must be the only product on its app, so sign-in and page management need two apps and two client IDs.",
+      "where": "gotchas[2], requirements[4], phases[3].steps[1], blockers[0]",
+      "method": "re-read source s8, then opened the migration guide it links to",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/community-management-api-migration-guide",
+      "verdict": "corrected",
+      "finding": "s8 confirms the only-product rule and greyed-out button for the request. But s8 says the new app \"can be discarded after approval\", and the migration FAQ says the product can be added to an existing app.",
+      "change": "Rewrote gotchas[2], requirements[4], phases[3].steps[1] and blockers[0]: clean app for the first request, then request on the main app after Standard approval. Added source s15, one uncertain line and a corrections line."
+    },
+    {
+      "claim": "After a Development or Standard tier rejection you cannot re-apply with the same app; only 'Insufficient Details' cases get a Reapply button, after a 21-day window.",
+      "where": "gotchas[3], blockers[4]",
+      "method": "re-read source s4 and s8",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review",
+      "verdict": "confirmed",
+      "finding": "s4, both tiers: \"create a new app, and submit a new Development tier access\" form. s8: 21-day survey window; 'Insufficient Details' enables Reapply \"without creating a new application\".",
+      "change": ""
+    },
+    {
+      "claim": "Redirect URLs must be absolute HTTPS with no '#'; query parameters are ignored. The authorization code lasts 30 minutes.",
+      "where": "oauth.redirectRules, phases[1].steps[2], phases[2].steps[2]",
+      "method": "re-read source s1",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow",
+      "verdict": "confirmed",
+      "finding": "Page: \"URLs must be absolute\", \"Parameters are ignored\", \"URLs cannot include a #\", add the URL \"via HTTPS\". Code has \"a 30-minute lifespan\". The page does not say whether http://localhost is refused.",
+      "change": ""
+    },
+    {
+      "claim": "Development tier allows 500 calls per app and 100 per member per 24 hours; access is removed if you do not apply for Standard tier within 12 months.",
+      "where": "gotchas[4]",
+      "method": "re-read source s5 and s9",
+      "sourceUrl": "https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access",
+      "verdict": "confirmed",
+      "finding": "s5 table: 500 calls per app and 100 per member per 24 hrs, BATCH_GET off, webhooks off. s9: \"we'll remove your API access due to inactivity\" after twelve months.",
+      "change": ""
+    },
+    {
+      "claim": "The discovery document lists only openid, profile, email, only response type code, and no PKCE methods or registration endpoint.",
+      "where": "probes p1, oauth.pkce",
+      "method": "re-ran probe p1",
+      "sourceUrl": "https://www.linkedin.com/oauth/.well-known/openid-configuration",
+      "verdict": "confirmed",
+      "finding": "200. scopes_supported is openid, profile, email. response_types_supported is code. No code_challenge_methods_supported and no registration_endpoint key.",
+      "change": ""
+    },
+    {
+      "claim": "The authorize endpoint answers an unknown client_id with a 200 HTML error page and no redirect.",
+      "where": "probes p2",
+      "method": "re-ran probe p2",
+      "sourceUrl": "https://www.linkedin.com/oauth/v2/authorization",
+      "verdict": "confirmed",
+      "finding": "200, title 'Authorize | LinkedIn', body contains: The passed in client_id is invalid \"fakeclient123\". No redirect URL returned.",
+      "change": ""
+    },
+    {
+      "claim": "The token endpoint returns 401 invalid_request 'authorization code not found' for a fake code, and 400 invalid_grant for a fake refresh token.",
+      "where": "probes p3, p4",
+      "method": "re-ran probe p3 and the refresh half of p4",
+      "sourceUrl": "https://www.linkedin.com/oauth/v2/accessToken",
+      "verdict": "confirmed",
+      "finding": "p3: 401 with the exact recorded JSON. p4 refresh: 400 invalid_grant, same message. LinkedIn's doc table labels that error invalid_request; the live answer is invalid_grant, as the guide records.",
+      "change": ""
+    }
+  ],
+  "summary": "12 claims checked: 9 confirmed, 3 corrected, 0 unverifiable. The main fix is that the two-app rule only applies to the first Community Management request; LinkedIn lets you add the product to your existing app after Standard tier approval."
+}

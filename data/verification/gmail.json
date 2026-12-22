@@ -1,0 +1,97 @@
+{
+  "slug": "gmail",
+  "checkedAt": "2026-12-22",
+  "claims": [
+    {
+      "claim": "Google's own estimates are brand 2-3 business days, sensitive scopes 10 business days, restricted scopes 6 weeks plus the security assessment.",
+      "where": "time.approvalWait",
+      "method": "re-read source s6",
+      "sourceUrl": "https://support.google.com/cloud/answer/13463817",
+      "verdict": "confirmed",
+      "finding": "FAQ table lists 2-3 business days, 10 business days and 6 weeks. It adds \"these estimates are not guaranteed\". The developer guide (s9) only says several weeks.",
+      "change": ""
+    },
+    {
+      "claim": "Google charges no fee; assessor prices reported in August 2025 were $540-$720 at TAC Security, about $700 at Netsentries, $3,000+ at Prescient Security.",
+      "where": "time.cost",
+      "method": "re-read source s6 and s13",
+      "sourceUrl": "https://nango.dev/docs/api-integrations/google-shared/google-security-review.md",
+      "verdict": "confirmed",
+      "finding": "Nango lists the same three vendors and prices, dated \"as of August 2025\". Google FAQ: \"Google does not charge the developer any fees for security assessment.\" Prices remain a community figure only.",
+      "change": ""
+    },
+    {
+      "claim": "Verification is needed for External apps with any sensitive or restricted Gmail scope that will serve more than 100 users; Internal Workspace apps skip it.",
+      "where": "phases[3].condition",
+      "method": "re-read source s4 and s1",
+      "sourceUrl": "https://support.google.com/cloud/answer/13464323",
+      "verdict": "confirmed",
+      "finding": "s4 says apps must verify to grow \"beyond 100\" users, and internal-only apps face no unverified screen or 100-user cap. s1 ties the cap to unapproved sensitive or restricted scopes.",
+      "change": ""
+    },
+    {
+      "claim": "In Testing status, test user authorizations and refresh tokens expire 7 days after consent, except when only name, email and profile scopes are requested.",
+      "where": "phases[2].steps[3] and gotchas[1]",
+      "method": "re-read source s1 and s7",
+      "sourceUrl": "https://support.google.com/cloud/answer/15549945",
+      "verdict": "confirmed",
+      "finding": "s1: \"Authorizations by a test user will expire seven days from the time of consent.\" s7 says a Testing project gets a refresh token expiring in 7 days, with the basic-scope exception.",
+      "change": ""
+    },
+    {
+      "claim": "Redirect URIs are HTTPS only except localhost, must match exactly including case and trailing slash, and allow no wildcards, raw IPs or fragments.",
+      "where": "oauth.redirectRules",
+      "method": "re-read source s8",
+      "sourceUrl": "https://developers.google.com/identity/protocols/oauth2/web-server",
+      "verdict": "confirmed",
+      "finding": "Validation table states HTTPS with localhost exempt, no raw IPs, no wildcard, no fragment. The redirect_uri parameter note says scheme, case and trailing slash must all match.",
+      "change": ""
+    },
+    {
+      "claim": "The OpenID configuration returns 200, endpoints match the docs, code_challenge_methods_supported is [plain, S256], and there is no registration_endpoint.",
+      "where": "probes p1 and oauth.pkce",
+      "method": "re-ran probe p1",
+      "sourceUrl": "https://accounts.google.com/.well-known/openid-configuration",
+      "verdict": "confirmed",
+      "finding": "curl returned 200. authorization_endpoint and token_endpoint match the guide. code_challenge_methods_supported is [plain, S256]. No registration_endpoint key. The web-server doc itself does not mention PKCE, so the probe is the support.",
+      "change": ""
+    },
+    {
+      "claim": "An authorize request with a fake client_id returns 302 to accounts.google.com/signin/oauth/error showing 'Error 401: invalid_client' and 'The OAuth client was not found.', with no redirect to the redirect_uri.",
+      "where": "probes p2",
+      "method": "re-ran probe p2",
+      "sourceUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+      "verdict": "confirmed",
+      "finding": "curl got 302 to accounts.google.com/signin/oauth/error. The final page contains both strings. No request went to example.com. Also re-ran p3 (401 invalid_client) and p4 (401 UNAUTHENTICATED, CREDENTIALS_MISSING): both match.",
+      "change": ""
+    },
+    {
+      "claim": "A mismatch between requested scopes and the Data Access page triggers the unverified app screen.",
+      "where": "phases[1].steps[2]",
+      "method": "re-read source s9, s13 and s6",
+      "sourceUrl": "https://support.google.com/cloud/answer/13463817",
+      "verdict": "corrected",
+      "finding": "s9 only says to declare all scopes. Nango says a mismatch is \"a guaranteed rejection\". Only the FAQ (s6) links the unverified screen to using new sensitive or restricted scopes before approval.",
+      "change": "Reworded the step to match the FAQ, changed refs from s9,s13 to s9,s6, added a corrections line."
+    },
+    {
+      "claim": "Repeat the security assessment every 12 months, counted from the last Letter of Validation; it is a full retest.",
+      "where": "phases[5].steps[3]",
+      "method": "re-read source s9, s5 and s6",
+      "sourceUrl": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "verdict": "corrected",
+      "finding": "s9 says at least every 12 months after the \"Letter of Assessment (LOA) approval date\". s5 says Letter of Validation and yearly revalidation. No page says full retest.",
+      "change": "Removed 'full retest', reworded to the letter's approval date, refs now s9,s5,s6, added uncertain and corrections lines."
+    },
+    {
+      "claim": "Removed test users still count toward the 100-user cap.",
+      "where": "gotchas[2] and phases[2].steps[0].whyHuman",
+      "method": "re-read source s1 (two fetches) and s6",
+      "sourceUrl": "https://support.google.com/cloud/answer/15549945",
+      "verdict": "unverifiable",
+      "finding": "s1 only says a test user \"consumes a project's test user quota once added\". It does not mention removal. The lifetime cap that \"cannot be reset or changed\" is confirmed.",
+      "change": "Replaced the sentence with 'A test user uses quota once added.', softened the whyHuman text, added uncertain and corrections lines."
+    }
+  ],
+  "summary": "All seven mandatory claims held: Google's review times, the community price range, the who-needs-review rule, the 7-day Testing expiry, the redirect rules and four re-run probes match the sources. Three smaller claims went beyond their cited sources and were reworded; no headline number in time, glance or verdict changed."
+}

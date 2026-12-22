@@ -1,0 +1,738 @@
+{
+  "name": "Calendly",
+  "provider": "Calendly, Inc.",
+  "website": "https://calendly.com",
+  "category": "Scheduling / calendar API",
+  "verdict": "Self-serve OAuth 2.1 app in Calendly's developer console: create a Sandbox app in minutes, get a first token with your own account, then create a separate Production app when ready. No manual review gate is documented; PKCE S256 and single-use refresh tokens are mandatory.",
+  "difficulty": 2,
+  "gate": "none",
+  "glance": {
+    "firstToken": "minutes (sandbox)",
+    "production": "same day, self-serve",
+    "approvalWait": "none documented",
+    "cost": "free"
+  },
+  "time": {
+    "toFirstToken": "Minutes after creating a Sandbox app and approving consent with your own account (estimate)",
+    "toProduction": "Same day: create a second app with Production environment, no documented review wait (estimate)",
+    "approvalWait": "None documented; the console offers a Sandbox/Production environment choice with no approval step in the docs",
+    "activeEffort": "About 1-2 days: console setup plus PKCE flow, token storage, refresh rotation, webhook verification (estimate)",
+    "cost": "Free. No app fee is documented and the API works on Calendly's Free plan except Enterprise-only endpoints",
+    "evidence": {
+      "level": "inferred",
+      "refs": [
+        "s1",
+        "s4",
+        "p4",
+        "p5"
+      ]
+    }
+  },
+  "phases": [
+    {
+      "id": "p1",
+      "title": "Create a developer account and your first Sandbox OAuth app",
+      "effort": "10-15 min",
+      "wait": "none",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Sign up at developer.calendly.com with a GitHub or Google account, or log in to an existing Calendly account.",
+          "who": "human",
+          "whyHuman": "Console login is required; probes show calendly.com/app/developer and developer.calendly.com/login both redirect to a login page (Okta).",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p4",
+              "p5"
+            ]
+          }
+        },
+        {
+          "text": "Open Developer tools at calendly.com/app/developer (Profile menu, then Developer) and click Create OAuth app.",
+          "who": "human",
+          "whyHuman": "The console requires an authenticated session; a browser agent cannot reach it without the human's login.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Enter app name (letters, numbers, hyphens, spaces only), exactly one redirect URI, and environment type Sandbox.",
+          "who": "both",
+          "whyHuman": "The human clicks the form; the agent prepares the exact values, including the redirect URI copied from your auth config screen (e.g. Composio) if you use one.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Select at least one scope from the catalog, then click Create.",
+          "who": "both",
+          "whyHuman": "Scope choice is a product decision the human confirms; the agent maps features to scopes using the catalog.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Copy the Client ID, Client secret, and Webhook signing key immediately and store them securely.",
+          "who": "human",
+          "whyHuman": "These values are shown only once at creation and cannot be viewed again, not even when editing the app.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "title": "Implement the OAuth 2.1 authorization code flow with PKCE in your product",
+      "effort": "0.5-1 day",
+      "wait": "none",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Generate a code_verifier and derive the S256 code_challenge for every authorization request.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "p1"
+            ]
+          }
+        },
+        {
+          "text": "Redirect users to https://auth.calendly.com/oauth/authorize with client_id, response_type=code, redirect_uri, code_challenge and code_challenge_method=S256.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "p2",
+              "p7"
+            ]
+          }
+        },
+        {
+          "text": "Handle the redirect back with the code query parameter on your redirect URI.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "POST to https://auth.calendly.com/oauth/token with grant_type=authorization_code, code, redirect_uri, client_id and code_verifier; server apps also send the client secret via HTTP Basic auth.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "p3"
+            ]
+          }
+        },
+        {
+          "text": "Store access_token and refresh_token per user; overwrite the stored refresh token with the new one on every successful token response.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5"
+            ]
+          }
+        },
+        {
+          "text": "On 400/401 invalid_grant during refresh, clear stored tokens and send the user through authorization again.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "title": "Test end to end with your own Calendly account in Sandbox",
+      "effort": "30-60 min",
+      "wait": "none",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Run the authorize URL with your Sandbox app's client_id and approve the consent screen with your own Calendly account.",
+          "who": "human",
+          "whyHuman": "Only the account owner can approve the consent screen; this is a login-protected user action.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Exchange the code and call GET https://api.calendly.com/users/me with the access token to confirm access.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Refresh the token twice in a row and confirm each response returns a new refresh token and the old one is rejected.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5"
+            ]
+          }
+        },
+        {
+          "text": "If using webhooks, create a subscription and verify signatures with the webhook signing key.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "title": "Create a separate Production app for outside users",
+      "effort": "15-30 min",
+      "wait": "none documented",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Create a second OAuth app in Developer tools and select environment type Production; Sandbox and Production are separate apps, not a toggle.",
+          "who": "human",
+          "whyHuman": "Console action behind login.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Set the Production redirect URI to an exact single HTTPS URI; HTTP is only allowed on localhost in Sandbox.",
+          "who": "both",
+          "whyHuman": "The human enters it in the console; the agent supplies the value.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Publish an industry-standard privacy policy describing your data use before going live, as the Developer Policy requires.",
+          "who": "human",
+          "whyHuman": "Legal/business acceptance; Calendly's Developer Policy makes a privacy policy mandatory for all developers.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Point your product at the Production client ID and secret and let outside users connect.",
+          "who": "agent",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "p5",
+      "title": "Webhooks and organization-wide or Enterprise data",
+      "effort": "0.5-1 day",
+      "wait": "none",
+      "required": "conditional",
+      "condition": "Only if your agent needs real-time event updates, organization-wide data, or Enterprise-only endpoints (activity_log:read, data_compliance:write).",
+      "steps": [
+        {
+          "text": "Request webhooks:write plus the related read scopes (e.g. scheduled_events:read) in the app; webhook payloads require the matching read scope.",
+          "who": "both",
+          "whyHuman": "Scope selection is a product decision confirmed by the human in the console.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Create webhook subscriptions via POST /webhook_subscriptions with the user or organization URI from the token response.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "For organization-scope subscriptions, the connecting user must be an organization admin or owner.",
+          "who": "human",
+          "whyHuman": "Depends on the end user's role in their own Calendly organization; you cannot change it.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Confirm the connecting user's plan covers the endpoints you call; activity log and data-compliance deletion endpoints are Enterprise-only.",
+          "who": "human",
+          "whyHuman": "Plan tier belongs to each end user's subscription.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "title": "Calendly account and developer portal login",
+      "detail": "Any Calendly plan works, including Free. Sign up at developer.calendly.com with GitHub or Google, or use Profile > Developer inside Calendly. Both console URLs redirect to login when unauthenticated.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p4",
+          "p5",
+          "s1",
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "Exactly one redirect URI per app",
+      "detail": "Enter a single URI at creation. Production requires HTTPS; Sandbox also allows http on localhost (e.g. http://localhost:1234/callback).",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "PKCE with S256 is mandatory",
+      "detail": "Every OAuth app must send code_challenge_method=S256; an authorize request without a code challenge fails. Discovery metadata confirms S256 is the only supported method.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p1",
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "At least one scope",
+      "detail": "New OAuth apps get no API access until scopes are explicitly requested and granted; legacy apps keep full access. A :write scope implies the matching :read scope.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Credentials are shown once",
+      "detail": "Client ID, client secret, and webhook signing key appear only at creation. You cannot view the secret or signing key again, and the client ID is not shown again in Developer tools.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Privacy policy required by Developer Policy",
+      "detail": "All developers must have an industry-standard privacy policy describing data collection, use, and sharing. Data use must match what you disclose. Breaches must be reported to support+developer@calendly.com immediately.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "Server-side token exchange uses the client secret",
+      "detail": "At POST /oauth/token, server apps authenticate with HTTP Basic using client ID as username and client secret as password, in addition to code_verifier.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "p3"
+        ]
+      }
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "Sandbox and Production are two separate apps",
+      "detail": "You create a Sandbox app for development and a second app for Production. There is no single app you promote.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "Auth host redirects and discovery location",
+      "detail": "auth.calendly.com/oauth/authorize 301-redirects to calendly.com/oauth/authorize. The discovery document lives at calendly.com/.well-known/oauth-authorization-server; auth.calendly.com/.well-known/openid-configuration returns 404.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p1",
+          "p2",
+          "p7",
+          "p8"
+        ]
+      }
+    },
+    {
+      "title": "Refresh tokens are single-use and rotate",
+      "detail": "Enforcement deadline was 2026-08-31 and has passed. Each successful POST /oauth/token revokes the used refresh token and returns a new one. Reusing an old token returns 400/401 invalid_grant. Access tokens are short-lived (2 hours per Calendly docs snippets).",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5"
+        ]
+      }
+    },
+    {
+      "title": "Tokens are revoked on account security changes",
+      "detail": "Changing the account's login email, password, or login method revokes both OAuth and personal access tokens. Users can also revoke manually.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "Rate limits are per user, not per app approval",
+      "detail": "500 requests per user per minute on paid plans, 50 on Free. Only 8 OAuth tokens per user per minute. Exceeding returns 429 with X-RateLimit-Limit/Remaining/Reset headers; wait for X-RateLimit-Reset or Retry-After.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "Users can decline scopes at install",
+      "detail": "If a user declines a scope, calls fail with a 403 missing-scope error. Fix by reauthorizing the user with the added scopes.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Discovery metadata vs docs on client auth",
+      "detail": "The metadata lists token_endpoint_auth_methods_supported as [\"none\"] only, while the docs describe HTTP Basic with the client secret for server apps. Follow the docs; treat the metadata field as incomplete.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p1",
+          "s1"
+        ]
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "situation": "Authorize request fails because no code_challenge was sent",
+      "whatToDo": "Implement PKCE: generate a verifier, send S256 challenge with code_challenge_method=S256 on every authorize call.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "p1"
+        ]
+      }
+    },
+    {
+      "situation": "Client secret or webhook signing key was not copied and is now hidden",
+      "whatToDo": "Delete the app and create a new one; Calendly does not let you view these values again. Update your product with the new credentials.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "situation": "Redirect URI mismatch or non-HTTPS URI in Production",
+      "whatToDo": "Edit the app and set exactly one HTTPS redirect URI that matches your callback URL character for character; Sandbox is the only place http://localhost is allowed.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "situation": "Refresh returns 400/401 invalid_grant because the old refresh token was reused",
+      "whatToDo": "Overwrite the stored refresh token on every successful token response, and on invalid_grant clear tokens and re-run the authorization flow for that user.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5"
+        ]
+      }
+    },
+    {
+      "situation": "API calls return 403 missing scope or 429 rate limited",
+      "whatToDo": "For 403, reauthorize the user with the required scopes. For 429, back off until X-RateLimit-Reset (or Retry-After) elapses; remember only 8 OAuth tokens per user per minute are allowed.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2",
+          "s3"
+        ]
+      }
+    },
+    {
+      "situation": "Going live without a privacy policy or with undisclosed data use",
+      "whatToDo": "Publish a privacy policy that matches your actual data practices before enabling the Production app; the Developer Policy makes this mandatory and requires breach notification to Calendly.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s6"
+        ]
+      }
+    }
+  ],
+  "agentCan": [
+    "Build the full authorize URL and token exchange code exactly as the docs specify, including PKCE S256 and Basic auth with the client secret.",
+    "Map your agent's features to the minimum scope set using the official scope catalog, and prepare the exact console form values.",
+    "Implement single-use refresh token rotation: overwrite the stored refresh token on every successful POST /oauth/token and re-authorize on invalid_grant.",
+    "Write webhook signature verification using the webhook signing key and create webhook subscriptions via the API.",
+    "Implement 429 handling with X-RateLimit-Reset and Retry-After, and respect the 8-tokens-per-user-per-minute limit.",
+    "Prepare the redirect URI value to paste into the console, copying it from your Composio auth config screen if you use Composio."
+  ],
+  "humanMust": [
+    "Log in to Calendly (GitHub/Google sign-in or existing account, possibly with 2FA) because both console URLs redirect to login; the agent cannot create the app without this session.",
+    "Click through Create OAuth app in Developer tools and choose Sandbox or Production; this is a console action behind authentication.",
+    "Copy the client ID, client secret, and webhook signing key at creation time; they are never shown again, so a human must capture them into your secret store.",
+    "Approve the consent screen with a real Calendly account during testing.",
+    "Publish the privacy policy and accept the Developer Policy before the Production app serves outside users; this is a legal/business decision.",
+    "Create the second Production app when you are ready to go live with customer data."
+  ],
+  "oauth": {
+    "authorizeUrl": "https://auth.calendly.com/oauth/authorize (301-redirects to https://calendly.com/oauth/authorize; tested)",
+    "tokenUrl": "https://auth.calendly.com/oauth/token (tested: 401 invalid_client for unknown client)",
+    "pkce": "Required for every app, S256 only; requests without code_challenge fail",
+    "refreshTokens": "Single-use with rotation, enforced since the 2026-08-31 deadline; each refresh returns a new refresh token, reuse returns invalid_grant; access tokens are short-lived (2h per docs snippets)",
+    "redirectRules": "Exactly one redirect URI per app; Production HTTPS only; Sandbox allows http on localhost",
+    "scopeModel": "Explicit scopes like scheduled_events:read, webhooks:write; :write implies :read; new apps get no access until scopes are requested and granted; legacy apps keep full access"
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Creating an OAuth app | Calendly Developer Documentation",
+      "url": "https://developer.calendly.com/docs/authentication/creating-an-oauth-app",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s2",
+      "title": "Authorization Scopes | Calendly Developer Documentation",
+      "url": "https://developer.calendly.com/docs/authentication/scopes",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s3",
+      "title": "Rate Limits | Calendly Developer Documentation",
+      "url": "https://developer.calendly.com/api-docs/overview/rate-limits",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s4",
+      "title": "Frequently Asked Questions | Calendly Developer Documentation",
+      "url": "https://developer.calendly.com/docs/getting-started/frequently-asked-questions",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s5",
+      "title": "How to handle single-use refresh tokens | Calendly Developer Documentation",
+      "url": "https://developer.calendly.com/docs/authentication/refresh-token-rotation-guide",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s6",
+      "title": "Developer Policy | Calendly",
+      "url": "https://developer.calendly.com/developer-policy",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s7",
+      "title": "Authentication overview | Calendly Developer Documentation",
+      "url": "https://developer.calendly.com/authentication",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "c1",
+      "title": "How to create an OAuth app in Calendly (Apideck, third-party)",
+      "url": "https://developers.apideck.com/connectors/calendly/docs/application_owner+oauth_credentials",
+      "kind": "community",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    }
+  ],
+  "uncertain": [
+    "No official page documents a manual review or approval step for Production OAuth apps; the console just offers a Sandbox/Production environment choice. If Calendly applies review to certain scopes or partner programs, no timeline is published.",
+    "The discovery metadata advertises a registration_endpoint (calendly.com/oauth/register); a probe returned 400 invalid_client_metadata, so the endpoint exists but is not the documented path. App creation is documented only via the console.",
+    "The exact access token lifetime (2 hours) appears in Calendly doc snippets but the page did not load in this run; the rotation guide confirms lifetime is unchanged by the refresh-token change.",
+    "Whether 'scopes approved' for new apps means only user consent at install or also a Calendly-side check is not spelled out in the docs.",
+    "Older third-party guides (e.g. Apideck) say OAuth credentials were delivered by Developer Support within one business day; current official docs describe fully self-serve creation, so treat the old flow as outdated.",
+    "If you run on Composio, copy the redirect URI from your Composio auth config screen; its value was not verified in this run."
+  ],
+  "corrections": [
+    "auth.calendly.com/oauth/authorize 301-redirects to calendly.com/oauth/authorize (tested), and the discovery document is at calendly.com/.well-known/oauth-authorization-server, not on the auth host; auth.calendly.com/.well-known/openid-configuration returns 404 (tested).",
+    "Refresh tokens are not reusable: single-use rotation was enforced from 2026-08-31, which has now passed, and reusing a token returns invalid_grant.",
+    "Sandbox and Production are two separate apps you create independently, not one app with a switch.",
+    "Rate limits are per user and per billing tier (50/min Free, 500/min paid), not per app or approval status; there is also a separate limit of 8 OAuth tokens per user per minute."
+  ],
+  "slug": "calendly",
+  "composioManaged": true,
+  "probes": [
+    {
+      "id": "p1",
+      "what": "OAuth authorization server metadata discovery document",
+      "request": "GET https://calendly.com/.well-known/oauth-authorization-server",
+      "observedAt": "2026-12-22T15:23:18.585Z",
+      "result": "HTTP 200 | type application/json | body: {\"issuer\":\"https://calendly.com/\",\"authorization_endpoint\":\"https://calendly.com/oauth/authorize\",\"token_endpoint\":\"https://calendly.com/oauth/token\",\"registration_endpoint\":\"https://calendly.com/oauth/register\",\"response_types_supported\":[\"code\"],\"token_endpoint_auth_methods_supported\":[\"none\"],\"code_challenge_methods_supported\":[\"S256\"]}"
+    },
+    {
+      "id": "p2",
+      "what": "Authorize endpoint with fake client_id to see error behavior",
+      "request": "GET https://auth.calendly.com/oauth/authorize?client_id=fake-probe-id&response_type=code&redirect_uri=https://example.com/callback&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256",
+      "observedAt": "2026-12-22T15:23:18.585Z",
+      "result": "HTTP 301 | redirects to https://calendly.com/oauth/authorize?client_id=fake-probe-id&response_type=code&redirect_uri=https://example.com/callback&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
+    },
+    {
+      "id": "p3",
+      "what": "Token endpoint with fake values to see error response",
+      "request": "POST https://auth.calendly.com/oauth/token",
+      "observedAt": "2026-12-22T15:23:18.585Z",
+      "result": "HTTP 401 | WWW-Authenticate: Bearer realm=\"Doorkeeper\", error=\"invalid_client\", error_description=\"Client authentication failed due to unknown client, no client authentication included, or unsupported authentication method.\" | type application/json | body: {\"error\":\"invalid_client\",\"error_description\":\"Client authentication failed due to unknown client, no client authentication included, or unsupported authentication method.\"}"
+    },
+    {
+      "id": "p4",
+      "what": "Developer console page, check if it redirects to login",
+      "request": "GET https://calendly.com/app/developer",
+      "observedAt": "2026-12-22T15:23:18.585Z",
+      "result": "HTTP 302 | redirects to https://calendly.com/app/login | type text/html | body: HTML page"
+    },
+    {
+      "id": "p5",
+      "what": "Developer portal login page, check accessibility without auth",
+      "request": "GET https://developer.calendly.com/login",
+      "observedAt": "2026-12-22T15:23:18.585Z",
+      "result": "HTTP 302 | redirects to https://login.calendly.com/oauth2/default/v1/authorize?client_id=0oa98qo56zEjvSJxD4x7&redirect_uri=https%3A%2F%2Fdeveloper.calendly.com%2Fapi%2Fusers%2Fauth%2Fokta%2Fcallback&response_type=code&scope=openid+profile+email&state=2c5154e457067e40b3242e9557556ae8e5ea9165467cd3ae | body: Redirecting to https://login.calendly.com/oauth2/default/v1/authorize?client_id=0oa98qo56zEjvSJxD4x7&redirect_uri=https%3A%2F%2Fdeveloper.calendly.com%2Fapi%2Fusers%2Fauth%2Fokta%2Fcallback&response_type=code&scope=openid+profile+email&state=2c5154e457067e40b3242e9557556ae8e5ea9165467cd3ae..."
+    },
+    {
+      "id": "p6",
+      "what": "Dynamic client registration endpoint from discovery metadata, fake values",
+      "request": "POST https://calendly.com/oauth/register",
+      "observedAt": "2026-12-22T15:23:28.171Z",
+      "result": "HTTP 400 | type application/json | body: {\"error\":\"invalid_client_metadata\",\"errors\":{\"redirect_uris\":[\"is missing\"],\"client_name\":[\"is missing\"]}}"
+    },
+    {
+      "id": "p7",
+      "what": "Canonical authorize endpoint on calendly.com with fake client_id",
+      "request": "GET https://calendly.com/oauth/authorize?client_id=fake-probe-id&response_type=code&redirect_uri=https://example.com/callback&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256",
+      "observedAt": "2026-12-22T15:23:28.171Z",
+      "result": "HTTP 302 | redirects to https://calendly.com/app/login | type text/html | body: HTML page"
+    },
+    {
+      "id": "p8",
+      "what": "OpenID configuration discovery on auth.calendly.com",
+      "request": "GET https://auth.calendly.com/.well-known/openid-configuration",
+      "observedAt": "2026-12-22T15:23:28.172Z",
+      "result": "HTTP 404"
+    }
+  ],
+  "generatedAt": "2026-12-22",
+  "generatedBy": "live-agent",
+  "audit": {
+    "model": "mistral-large-latest",
+    "durationSec": 135,
+    "searches": 8,
+    "fetches": 9,
+    "probes": 8,
+    "downgraded": 0,
+    "notes": [
+      "No app was created and nobody logged in. Console steps come from documentation, not from a test."
+    ]
+  },
+  "composio": {
+    "slug": "calendly",
+    "url": "https://docs.composio.dev/toolkits/calendly",
+    "authSchemes": [
+      "OAUTH2"
+    ],
+    "managed": "yes",
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "checkedAt": "2026-12-22"
+  }
+}

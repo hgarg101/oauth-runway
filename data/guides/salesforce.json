@@ -1,0 +1,895 @@
+{
+  "slug": "salesforce",
+  "name": "Salesforce",
+  "provider": "Salesforce",
+  "website": "https://www.salesforce.com",
+  "category": "CRM",
+  "composioManaged": true,
+  "verdict": "Salesforce does not review a private OAuth app, but since 2025-2026 you must build an External Client App, package it, and get each customer admin to install it; a public AgentExchange listing adds a 4-6 week security review.",
+  "difficulty": 3,
+  "gate": "conditional-review",
+  "glance": {
+    "firstToken": "30-60 min",
+    "production": "2-5 days + installs",
+    "approvalWait": "none (private app)",
+    "cost": "free; $999 if listed"
+  },
+  "time": {
+    "toFirstToken": "30-60 min in your own Developer Edition org (our estimate, not a Salesforce number)",
+    "toProduction": "2-5 days to package and test (our estimate), then one admin install per customer org. Add 4-6 weeks if you list on AgentExchange.",
+    "approvalWait": "None for a private app. For an AgentExchange listing, Salesforce's ISVforce Guide estimates 1-2 weeks to verify the submission plus 3-4 weeks to test it. Trailhead says 4-5 weeks. A resubmission takes 2-3 weeks.",
+    "activeEffort": "1 day for a single-org app. 3-5 days with 2GP packaging. 2-4 weeks more for security review preparation (our estimates).",
+    "cost": "Free without a listing. Security review costs $999 per attempt for a paid solution and $0 for a free solution (Salesforce numbers).",
+    "evidence": {
+      "level": "documented",
+      "refs": [
+        "s12",
+        "s13"
+      ]
+    }
+  },
+  "phases": [
+    {
+      "id": "create-app",
+      "title": "Create an External Client App in an org you own",
+      "effort": "30-45 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Get a Salesforce org that you control for the long term. A Developer Edition org supports External Client Apps.",
+          "who": "human",
+          "whyHuman": "Signup needs an email check, a password and acceptance of Salesforce terms.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s8",
+              "s11"
+            ]
+          }
+        },
+        {
+          "text": "Do not plan on a new Connected App. Salesforce blocked their creation in UI and API from Spring '26.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Open Setup, then App Manager, then click New External Client App. Enter name, API name and contact email.",
+          "who": "both",
+          "whyHuman": "A human must log in to the org, often with MFA. The user needs the 'Create, edit, and delete External Client Apps' permission.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s8",
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Set Distribution State to Packaged if users in other orgs will connect. Set Local only for your own org.",
+          "who": "both",
+          "whyHuman": "This is a product decision. A Local app works in one org only.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7",
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Or create the app from a Salesforce DX project with Metadata API, so the config lives in source control.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4",
+              "s7"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "configure",
+      "title": "Configure OAuth settings",
+      "effort": "20-30 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Select Enable OAuth. Enter the callback URL. With Composio, copy the value from the Composio dashboard. Composio's toolkit page shows https://backend.composio.dev/api/v1/auth-apps/add.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s8",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Select the scopes. Use api and refresh_token (offline_access) for data access. Add openid or id only if you need identity.",
+          "who": "both",
+          "whyHuman": "Scope choice is a security decision. The 'full' scope gives all access the user has.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s8",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Keep 'Require Secret for Web Server Flow' and 'Require Secret for Refresh Token Flow' selected for a server-side app.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s8",
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Decide on 'Require PKCE'. If you select it, every authorization code flow without PKCE is blocked for this app.",
+          "who": "both",
+          "whyHuman": "Your OAuth client or platform must send code_challenge. Check this before you select the box.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s8"
+            ]
+          }
+        },
+        {
+          "text": "Decide on 'Enable Refresh Token Rotation'. With rotation, each refresh token works one time only.",
+          "who": "both",
+          "whyHuman": "Your token store must save the new refresh token on each refresh. A wrong choice breaks connections.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s8"
+            ]
+          }
+        },
+        {
+          "text": "Open Manage Consumer Details and copy the consumer key and secret into your secret store or Composio auth config.",
+          "who": "human",
+          "whyHuman": "Salesforce sometimes asks for an identity check before it shows the key. The secret must not pass through chat or code.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5",
+              "s6"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "test",
+      "title": "Test the flow with your own org",
+      "effort": "30-60 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Send your own user to https://login.salesforce.com/services/oauth2/authorize with response_type=code, client_id, redirect_uri and an S256 code_challenge.",
+          "who": "both",
+          "whyHuman": "A human must log in and click Allow on the consent page.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5",
+              "p1"
+            ]
+          }
+        },
+        {
+          "text": "Exchange the code at /services/oauth2/token. Store the access token, refresh token and the instance URL from the response.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5",
+              "s10"
+            ]
+          }
+        },
+        {
+          "text": "Call the refresh token grant one time. Confirm that you get a new access token.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5",
+              "s8"
+            ]
+          }
+        },
+        {
+          "text": "Add a host option to your connect screen: login.salesforce.com for production, test.salesforce.com for sandboxes, or the customer's My Domain URL.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s10",
+              "p2"
+            ]
+          }
+        },
+        {
+          "text": "Handle the API_DISABLED_FOR_ORG error. Show the user a clear message about their Salesforce edition.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s11"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "package",
+      "title": "Package the app for other orgs (2GP)",
+      "effort": "1-3 days",
+      "wait": "none",
+      "required": "conditional",
+      "condition": "Only if users from orgs other than your own will connect. This is the normal case for an agent product.",
+      "steps": [
+        {
+          "text": "Set up a Salesforce DX project and a Dev Hub org. Salesforce recommends second-generation managed packages (2GP) for External Client Apps.",
+          "who": "both",
+          "whyHuman": "A human must log in to the Dev Hub org and register a namespace.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Keep the global OAuth settings (key and secret) in your source org. Salesforce never packages them.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7",
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Set the Package Defaults tab. These values become the starting policies in each customer org.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Create a released package version. Install it in a second org that you own.",
+          "who": "both",
+          "whyHuman": "The install needs an admin login in the second org.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Run the full OAuth flow from the second org with your source org consumer key. Fix any OAUTH_AUTHORIZATION_BLOCKED error before you go to customers.",
+          "who": "both",
+          "whyHuman": "A human must log in and approve in the second org.",
+          "evidence": {
+            "level": "community",
+            "refs": [
+              "s14"
+            ]
+          }
+        },
+        {
+          "text": "Never delete the app or the source org. Salesforce says deletion breaks OAuth in every subscriber org.",
+          "who": "human",
+          "whyHuman": "Org ownership and retention is a business decision.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "customer-install",
+      "title": "Get each customer admin to install and allow the app",
+      "effort": "15-30 min per customer",
+      "wait": "Depends on the customer's admin and change process. No Salesforce number exists.",
+      "required": "conditional",
+      "condition": "For every customer org that is not your own org.",
+      "steps": [
+        {
+          "text": "Send the customer admin a one-page install guide with the package install link and the scopes you request.",
+          "who": "agent",
+          "evidence": {
+            "level": "inferred",
+            "refs": []
+          }
+        },
+        {
+          "text": "The customer admin installs the package. An External Client App does not exist in an org until it is installed.",
+          "who": "human",
+          "whyHuman": "Only an admin of the customer org can install a package. It is their security decision.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s4",
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "The customer admin sets the app policies, for example which profiles or permission sets may use the app.",
+          "who": "human",
+          "whyHuman": "Policies belong to the customer org. The developer cannot set them after install.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7",
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "For a legacy Connected App, the admin clicks Install in Setup under Connected Apps OAuth Usage.",
+          "who": "human",
+          "whyHuman": "The install needs Customize Application plus Modify All Data or Manage Connected Apps.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Confirm that the customer edition has API access. Professional Edition needs a paid API add-on.",
+          "who": "both",
+          "whyHuman": "The customer may need to buy the add-on from Salesforce.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s11"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "title": "Pass the AgentExchange security review",
+      "effort": "2-4 weeks of preparation (our estimate)",
+      "wait": "4-6 weeks for the first review, 2-3 weeks for each resubmission (Salesforce estimates)",
+      "required": "conditional",
+      "condition": "Only if you want a public listing on AgentExchange (the former AppExchange). Private distribution by install link does not need it.",
+      "steps": [
+        {
+          "text": "Enroll in the ISV Partner Program. Connect your packaging org to the Partner Console and create a provider profile.",
+          "who": "human",
+          "whyHuman": "Enrollment needs a company identity and acceptance of partner agreements.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s12"
+            ]
+          }
+        },
+        {
+          "text": "Scan your code with Salesforce Code Analyzer and the Source Code Scanner. Fix findings or document false positives.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s12",
+              "s13"
+            ]
+          }
+        },
+        {
+          "text": "Write usage documentation and a data flow document between the Salesforce org and your external service.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s13"
+            ]
+          }
+        },
+        {
+          "text": "Prepare a Developer Edition org with your package installed, plus test logins for your web app.",
+          "who": "both",
+          "whyHuman": "A human must create and share the test credentials.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s12",
+              "s13"
+            ]
+          }
+        },
+        {
+          "text": "Submit through the Security Review Wizard and pay $999 if the solution is paid.",
+          "who": "human",
+          "whyHuman": "Payment by card or bank account, and a legal attestation.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s13"
+            ]
+          }
+        },
+        {
+          "text": "Read the report. Fix every instance of each issue type, then resubmit. Each attempt for a paid solution costs $999 again.",
+          "who": "both",
+          "whyHuman": "A human decides on the resubmission and pays the fee.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s12",
+              "s13"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "title": "A long-lived Salesforce org that owns the app",
+      "detail": "The consumer key and secret live in the global OAuth settings of your source org. Salesforce says this org must exist for the life of all packages. A Developer Edition org supports External Client Apps.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s7",
+          "s8"
+        ]
+      }
+    },
+    {
+      "title": "An External Client App, not a new Connected App",
+      "detail": "Salesforce blocked new Connected Apps in UI and Metadata API from Spring '26. Existing Connected Apps still work. Only Salesforce Support can re-enable creation, and Salesforce says Support will lose that ability in a future release.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "An HTTPS callback URL with an exact match",
+      "detail": "The callback URL must use HTTPS or a custom URI scheme. The redirect_uri in each request must match one registered value. All callback URLs together can use 2000 characters at most.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s8",
+          "s5"
+        ]
+      }
+    },
+    {
+      "title": "A managed package to reach other orgs",
+      "detail": "Only packaged External Client Apps can be deployed to other orgs. Salesforce recommends 2GP managed packages with a Dev Hub org and a Salesforce DX project. 1GP also works.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s7",
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "A customer admin who installs the app",
+      "detail": "External Client Apps cannot be used without installation. For legacy Connected Apps, users are blocked from uninstalled apps unless an admin installs the app or gives them a special permission.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4",
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "A customer edition with API access",
+      "detail": "Enterprise, Performance, Unlimited and Developer Editions have API access by default. Professional Edition needs an add-on. The connecting user also needs the API Enabled permission.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s11"
+        ]
+      }
+    },
+    {
+      "title": "Security review only for a public listing",
+      "detail": "Managed packages and Salesforce Platform API solutions must pass the security review to be distributed on AgentExchange. You need ISV Partner Program enrollment, scan reports, documentation and a test org.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s12",
+          "s13"
+        ]
+      }
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "Old tutorials describe a path that is closed",
+      "detail": "Most guides before 2026 say 'create a Connected App'. That button is disabled now. The REST API guide itself still uses both terms, so read dates on every page.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Users cannot self-authorize an uninstalled app since September 2025",
+      "detail": "A new user of an uninstalled Connected App gets error=invalid_client with 'app must be installed into org'. With API Access Control on, the error is OAUTH_APP_BLOCKED. Only users with 'Approve Uninstalled Connected Apps' or 'Use Any API Client' pass.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "The admin permission is not on custom profiles",
+      "detail": "Salesforce added 'Approve Uninstalled Connected Apps' to the standard System Administrator profile only. Admins on cloned or custom profiles do not have it. Your first test user at a customer may be blocked.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "Refresh tokens expire after 30 idle days",
+      "detail": "Salesforce requires a 30-day idle limit on refresh tokens for External Client Apps. The policy 'Refresh token is valid until revoked' is no longer valid under this control. An unused connection needs a new user login after 30 days.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s9"
+        ]
+      }
+    },
+    {
+      "title": "Three login hosts, and the wrong one fails",
+      "detail": "Production users log in at login.salesforce.com, sandbox users at test.salesforce.com, and some orgs force a My Domain URL. Our probe got a different error from test.salesforce.com than from login.salesforce.com for the same fake request.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p2",
+          "p6",
+          "s10"
+        ]
+      }
+    },
+    {
+      "title": "Five refresh tokens per user per app",
+      "detail": "Composio's Salesforce page says Salesforce allows 5 active refresh tokens per user per app. A sixth connection can revoke the oldest one. We did not read this limit on a Salesforce page in this session.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "Local apps are not copied to sandboxes",
+      "detail": "A Local External Client App is not copied when a sandbox is cloned or refreshed. Only packaged apps are copied. A customer who tests in a sandbox needs the package there too.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "No rate-limit tier for approved apps",
+      "detail": "We found no Salesforce page that gives reviewed apps a higher API limit. API limits belong to the customer's org and edition, so your app shares them with the customer's other tools.",
+      "evidence": {
+        "level": "inferred",
+        "refs": []
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "situation": "A customer user sees 'We can't authorize you because of an OAuth error' or error_description 'app must be installed into org'.",
+      "whatToDo": "Ask the customer admin to install the app. For an External Client App, send the package install link. For a legacy Connected App, the admin clicks Install under Connected Apps OAuth Usage.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3",
+          "s4"
+        ]
+      }
+    },
+    {
+      "situation": "The packaged app installs, but OAuth fails with OAUTH_AUTHORIZATION_BLOCKED and 'Cross-org OAuth flows are not supported for this external client app'.",
+      "whatToDo": "Check the OAuth link in the subscriber app's OAuth settings. It must point to the global OAuth settings of your source org. One developer reported this error in July 2026 with no confirmed fix. Open a Salesforce Support or partner case early.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "s14",
+          "s7"
+        ]
+      }
+    },
+    {
+      "situation": "API calls fail with API_DISABLED_FOR_ORG.",
+      "whatToDo": "The customer org has no API access. Tell the customer to buy the API add-on for Professional Edition or to move to Enterprise Edition or higher.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s11"
+        ]
+      }
+    },
+    {
+      "situation": "You need a Connected App because a flow is missing, for example username-password or dynamic client registration.",
+      "whatToDo": "Redesign for the web server flow with PKCE. External Client Apps do not support those two features. A Support request for Connected App creation is a short-term option only.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4",
+          "s2"
+        ]
+      }
+    },
+    {
+      "situation": "The security review report says Not Approved.",
+      "whatToDo": "Treat each finding as an example. Fix all instances, rerun the scanners, and book Partner Security Portal office hours. Resubmit and expect 2-3 more weeks. Trailhead says most submissions pass on the second attempt.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s12",
+          "s13"
+        ]
+      }
+    },
+    {
+      "situation": "Connections stop after about a month without use.",
+      "whatToDo": "Run a scheduled refresh for each connection at least every 2-3 weeks. If the token is already expired, ask the user to connect again.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s9"
+        ]
+      }
+    }
+  ],
+  "agentCan": [
+    "Write the External Client App metadata and the Salesforce DX project files.",
+    "Fill the OAuth settings form: callback URL, scopes, PKCE and secret options.",
+    "Build and test the authorize, token and refresh calls, with host options for login, test and My Domain.",
+    "Create 2GP package versions with the Salesforce CLI after a human has logged in.",
+    "Draft the one-page install guide for customer admins and the error messages for blocked users.",
+    "Run Salesforce Code Analyzer and draft the security review documents and false-positive notes.",
+    "Schedule refresh calls so no token stays idle for 30 days."
+  ],
+  "humanMust": [
+    "Sign up for the Salesforce org, pass email and MFA checks, and accept the terms.",
+    "Reveal and store the consumer key and secret after the identity check.",
+    "Decide on Packaged or Local distribution and on the scopes.",
+    "Ask each customer admin to install the package and set its policies. Only that admin can do it.",
+    "Enroll in the ISV Partner Program and pay $999 per review attempt, if you want a public listing.",
+    "Keep the source org and the app alive. Deletion breaks every customer connection."
+  ],
+  "oauth": {
+    "authorizeUrl": "https://login.salesforce.com/services/oauth2/authorize (sandbox: https://test.salesforce.com/..., or https://MyDomainName.my.salesforce.com/...)",
+    "tokenUrl": "https://login.salesforce.com/services/oauth2/token (same host choice as the authorize URL)",
+    "pkce": "supported, S256 only; becomes required if the app or the org selects 'Require PKCE'",
+    "refreshTokens": "Issued with the refresh_token (offline_access) scope. Policy is set per org. External Client Apps have an enforced 30-day idle limit. Rotation is optional.",
+    "redirectRules": "HTTPS or a custom URI scheme. The request value must match one registered callback URL. Several URLs allowed, 2000 characters in total.",
+    "scopeModel": "You select scopes on the app (api, refresh_token, openid, full and others). A request may ask for a subset. No scope triggers a Salesforce review. Real data access follows the user's own permissions."
+  },
+  "probes": [
+    {
+      "id": "p1",
+      "what": "Does Salesforce publish OIDC discovery, and what does it list for PKCE, grants and client registration?",
+      "request": "GET https://login.salesforce.com/.well-known/openid-configuration",
+      "result": "200. code_challenge_methods_supported is [S256] only. grant_types_supported lists authorization_code and refresh_token. A registration_endpoint (/services/oauth2/register) is listed. scopes_supported has 39 entries, including api, refresh_token, offline_access, full, mcp_api and a2a_api.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p2",
+      "what": "How does the authorize endpoint answer a fake client_id?",
+      "request": "GET https://login.salesforce.com/services/oauth2/authorize?response_type=code&client_id=FAKE_CLIENT_ID_123&redirect_uri=https%3A%2F%2Fexample.com%2Fcb",
+      "result": "400 with body error=invalid_client_id&error_description=client identifier invalid. No redirect to a login page. Salesforce checks the client before login.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p3",
+      "what": "What is the token endpoint error shape?",
+      "request": "POST https://login.salesforce.com/services/oauth2/token with grant_type=authorization_code (and again with grant_type=refresh_token) and fake client values",
+      "result": "400 JSON both times: {\"error\":\"invalid_client_id\",\"error_description\":\"client identifier invalid\"}.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p4",
+      "what": "Is dynamic client registration open to anonymous callers?",
+      "request": "POST https://login.salesforce.com/services/oauth2/register with JSON {\"redirect_uris\":[\"https://example.com/cb\"]} and no token",
+      "result": "401 JSON: {\"error\":\"invalid_client\",\"error_description\":\"invalid client credentials\"}. The endpoint exists but needs credentials. It is not a self-serve way to get a client ID.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p5",
+      "what": "Does the RFC 8414 OAuth metadata path exist?",
+      "request": "GET https://login.salesforce.com/.well-known/oauth-authorization-server",
+      "result": "404 with an HTML page 'URL No Longer Exists'. Only the OpenID discovery path works on login.salesforce.com.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p6",
+      "what": "Does the sandbox host behave like the production host?",
+      "request": "GET https://test.salesforce.com/.well-known/openid-configuration, then GET https://test.salesforce.com/services/oauth2/authorize?response_type=code&client_id=FAKE&redirect_uri=https%3A%2F%2Fexample.com%2Fcb",
+      "result": "Discovery 200 with issuer https://test.salesforce.com and its own authorize URL. Authorize returned 400 with JSON {\"invalid_request\":\"invalid domain\",\"status\":\"failed\"}, a different error shape from login.salesforce.com.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p7",
+      "what": "Does the app creation page need a login, and is Developer Edition signup reachable?",
+      "request": "GET https://login.salesforce.com/lightning/setup/ManageExternalClientApplication/home ; GET https://developer.salesforce.com/signup ; GET https://www.salesforce.com/form/developer-signup/",
+      "result": "Setup URL on the login host returned 200 with no app content (login host page), so Setup needs a logged-in org session. developer.salesforce.com/signup returned 403 to curl (bot block) and 404 in a browser. The www form URL returned 301 to a /products/free-trial/developer/ page that sends on to the same 403 URL for curl. We could not load the signup form.",
+      "observedAt": "2026-12-22"
+    }
+  ],
+  "sources": [
+    {
+      "id": "s1",
+      "title": "REST API Developer Guide: Authorization Through External Client Apps or Connected Apps and OAuth 2.0",
+      "url": "https://developer.salesforce.com/docs/platform/api-rest/guide/intro-oauth-and-connected-apps.html",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s2",
+      "title": "Salesforce Help: New Connected Apps Can No Longer Be Created in Spring '26 (published 7 Oct 2026)",
+      "url": "https://help.salesforce.com/s/articleView?id=005228017&type=1",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s3",
+      "title": "Salesforce Help: Prepare for Salesforce Connected App Usage Restrictions Change (published 22 Sept 2026)",
+      "url": "https://help.salesforce.com/s/articleView?id=005132365&type=1",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s4",
+      "title": "Salesforce Help: Comparison of Connected Apps and External Client Apps Features",
+      "url": "https://help.salesforce.com/s/articleView?id=xcloud.connected_apps_and_external_client_apps_features.htm&type=5",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s5",
+      "title": "Salesforce Help: OAuth 2.0 Web Server Flow for Web App Integration",
+      "url": "https://help.salesforce.com/s/articleView?id=xcloud.remoteaccess_oauth_web_server_flow.htm&type=5",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s6",
+      "title": "Composio docs: Salesforce toolkit (auth config, scopes, callback, token notes)",
+      "url": "https://docs.composio.dev/toolkits/salesforce",
+      "kind": "community",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s7",
+      "title": "Salesforce Help: Package an External Client App",
+      "url": "https://help.salesforce.com/s/articleView?id=xcloud.configure_packageable_external_client_apps.htm&type=5",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s8",
+      "title": "Salesforce Help: Configure the External Client App OAuth Settings",
+      "url": "https://help.salesforce.com/s/articleView?id=xcloud.configure_external_client_app_oauth_settings.htm&type=5",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s9",
+      "title": "Salesforce Help: Limit the Idle Refresh Token TTL in External Client Apps",
+      "url": "https://help.salesforce.com/s/articleView?id=xcloud.eca_limit_idle_refresh_token_ttl.htm&type=5",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s10",
+      "title": "Salesforce Help: OAuth Endpoints",
+      "url": "https://help.salesforce.com/s/articleView?id=xcloud.remoteaccess_oauth_endpoints.htm&type=5",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s11",
+      "title": "REST API Developer Guide: Supported Editions and Required Permissions",
+      "url": "https://developer.salesforce.com/docs/platform/api-rest/guide/intro-rest-compatible-editions.html",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s12",
+      "title": "ISVforce Guide: How the AgentExchange Security Review Works",
+      "url": "https://developer.salesforce.com/docs/platform/isvforce/guide/security-review-how-it-works.html",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s13",
+      "title": "Trailhead: Submit Your Solution for Security Review",
+      "url": "https://trailhead.salesforce.com/content/learn/modules/isv_security_review/isv_security_review_submit",
+      "kind": "official",
+      "accessed": "2026-12-22"
+    },
+    {
+      "id": "s14",
+      "title": "Trailblazer Community: Packaged External Client App, subscriber OAuth blocked with 'Cross-org OAuth flows are not supported'",
+      "url": "https://trailhead.salesforce.com/trailblazer-community/feed/0D5KX00000pNxl60AC",
+      "kind": "community",
+      "accessed": "2026-12-22"
+    }
+  ],
+  "uncertain": [
+    "We did not create an org or an app. Every step in Setup comes from Salesforce pages, not from a run.",
+    "We could not confirm that one consumer key from the source org works in all subscriber orgs after a 2GP install. Salesforce documents the association model, but one community report from July 2026 shows a 'Cross-org OAuth flows are not supported' block with no confirmed fix.",
+    "We could not confirm that a packaged External Client App can go to customers by a plain install link with no AgentExchange listing and no security review. Salesforce pages say the review is for AgentExchange distribution, and they do not state a rule for unlisted packages that hold an External Client App.",
+    "We did not confirm the default state of the 'Require PKCE' box on a new External Client App. The settings page describes the option but gives no default.",
+    "The limit of 5 refresh tokens per user per app comes from Composio's page only. We did not read it on a Salesforce page in this session.",
+    "Salesforce has not published an End-of-Support date for existing Connected Apps. The Help article says the date will be announced 'soon'.",
+    "We could not load the Developer Edition signup page (403 to curl, 404 in a browser). We did not confirm today's signup URL, its price, or any expiry rule for inactive Developer Edition orgs.",
+    "We did not confirm that a Developer Edition org can act as the Dev Hub for a 2GP package that you distribute to paying customers.",
+    "We found no Salesforce number for ISV Partner Program fees or revenue share for paid AgentExchange listings.",
+    "API access for editions that the REST guide does not name (for example Starter or Pro Suite) is not confirmed.",
+    "Composio's Salesforce page shows the callback https://backend.composio.dev/api/v1/auth-apps/add. The value given to us was https://backend.composio.dev/api/v3/toolkits/auth/callback. Use the value shown in your Composio dashboard.",
+    "The security review time frames are Salesforce estimates. We found no dated community timeline for 2026."
+  ],
+  "corrections": [
+    "We first believed a developer creates a Connected App. Salesforce Help (7 Oct 2026) says creation is blocked in UI and API from Spring '26, and External Client Apps replace them.",
+    "We first believed any user could approve a third-party app on the consent page. Since September 2025, users are blocked from uninstalled Connected Apps unless an admin installs the app or grants a permission.",
+    "We first believed the store was still named AppExchange. The ISVforce Guide and Trailhead now call it AgentExchange.",
+    "We first believed 'Refresh token is valid until revoked' gives a token with no expiry. Salesforce now enforces a 30-day idle limit for External Client Apps.",
+    "We first believed the security review takes 'a few weeks'. Salesforce gives 1-2 weeks plus 3-4 weeks in the ISVforce Guide and 4-5 weeks on Trailhead, with $999 per attempt for paid solutions.",
+    "The discovery document lists a registration_endpoint, which suggests open dynamic client registration. Our probe got 401, and Salesforce says External Client Apps do not support dynamic client registration yet."
+  ],
+  "generatedAt": "2026-12-22",
+  "generatedBy": "seed-research",
+  "composio": {
+    "slug": "salesforce",
+    "url": "https://docs.composio.dev/toolkits/salesforce",
+    "authSchemes": [
+      "OAUTH2",
+      "S2S_OAUTH2"
+    ],
+    "managed": "yes",
+    "redirectUri": "https://backend.composio.dev/api/v1/auth-apps/add",
+    "checkedAt": "2026-12-22"
+  }
+}

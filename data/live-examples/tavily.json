@@ -1,0 +1,612 @@
+{
+  "name": "Tavily",
+  "provider": "Tavily (Tavily AI, Inc.)",
+  "website": "https://www.tavily.com",
+  "category": "Web search / extraction API for AI agents",
+  "verdict": "No OAuth app needed: Tavily has no OAuth flow at all. Your product connects with a static API key (Authorization: Bearer tvly-...) that you create in the Tavily dashboard at app.tavily.com; there is no app registration, no review, no scopes, and no redirect URI. On Composio the toolkit auth scheme is API_KEY, so you configure one auth config and each end user pastes their own key.",
+  "difficulty": 1,
+  "gate": "none",
+  "glance": {
+    "firstToken": "5-15 min",
+    "production": "same day",
+    "approvalWait": "none",
+    "cost": "free tier"
+  },
+  "time": {
+    "toFirstToken": "5-15 min (estimate: signup, email verify, copy key, first call; no card needed)",
+    "toProduction": "same day (estimate; only blocked by your own key handling and plan choice)",
+    "approvalWait": "none, no review exists",
+    "activeEffort": "under 1 hour (estimate)",
+    "cost": "free: 1,000 credits/month, no credit card; paid plans from $30/month (Project, 4,000 credits) or $0.008/credit pay-as-you-go",
+    "evidence": {
+      "level": "documented",
+      "refs": [
+        "s1",
+        "s2",
+        "s6",
+        "s7"
+      ]
+    }
+  },
+  "phases": [
+    {
+      "id": "1",
+      "title": "Create a Tavily account",
+      "effort": "2-5 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Go to app.tavily.com and sign up with email (or Google/GitHub). The dashboard redirects to /home, so a login session is required.",
+          "who": "human",
+          "whyHuman": "Account creation and email verification need a human session; no API exists to create accounts.",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p3"
+            ]
+          }
+        },
+        {
+          "text": "Verify your email if prompted. No credit card is required for the free Researcher plan.",
+          "who": "human",
+          "whyHuman": "Email verification is tied to the human's inbox.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s2",
+              "s6"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Generate and copy the API key",
+      "effort": "1-2 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "In the dashboard, find the API keys section and copy the key. Keys start with tvly-. You can create extra keys with the + button, each with a name, a type (Development or Production), and an optional monthly usage limit.",
+          "who": "human",
+          "whyHuman": "The key is only visible inside the logged-in dashboard; an agent cannot log in.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s6"
+            ]
+          }
+        },
+        {
+          "text": "Paste the key into your secret manager / env var (TAVILY_API_KEY). Never put it in front-end code or repos.",
+          "who": "both",
+          "whyHuman": "The human copies the secret value; the agent wires it into the backend env.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Make the first call and verify auth",
+      "effort": "5 min",
+      "wait": "none",
+      "required": "always",
+      "steps": [
+        {
+          "text": "Call POST https://api.tavily.com/search with header Authorization: Bearer tvly-YOUR_KEY and a JSON body {\"query\": \"...\"}. Base URL is https://api.tavily.com.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1",
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Confirm a 200 with results. A missing or invalid key returns HTTP 401 {\"detail\":{\"error\":\"Unauthorized: missing or invalid API key.\"}}, tested with a fake key.",
+          "who": "agent",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p1",
+              "p4"
+            ]
+          }
+        },
+        {
+          "text": "Optionally install the SDK (pip install tavily-python or npm i @tavily/core) and use TavilyClient(api_key=...) / tavily({apiKey}).",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Prototype without any key (optional)",
+      "effort": "2 min",
+      "wait": "none",
+      "required": "conditional",
+      "condition": "Only for exploration or light use; /search and /extract only",
+      "steps": [
+        {
+          "text": "Send X-Tavily-Access-Mode: keyless header instead of a Bearer key to /search and /extract. Responses are identical to keyed ones. /crawl, /map, /research require a key.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s5"
+            ]
+          }
+        },
+        {
+          "text": "Note: without the keyless header the API demands a key (401, tested). Keyless is rate-limited; exact keyless numbers are not published on the docs page.",
+          "who": "agent",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p5"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Scale past the free tier",
+      "effort": "15 min",
+      "wait": "none",
+      "required": "conditional",
+      "condition": "Trigger: you exceed 1,000 credits/month or 100 requests/minute, or need /crawl, /map, /research at higher limits",
+      "steps": [
+        {
+          "text": "Watch usage via GET https://api.tavily.com/usage (own limit: 10 requests per 10 minutes) or the dashboard.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "When credits run out, requests stop until the monthly reset (first of the month) or until you upgrade. Enable pay-as-you-go ($0.008/credit) or a monthly plan (Project $30/mo for 4,000 credits) in app.tavily.com/billing. Paid plans raise the limit to 1,000 RPM (Growth/Scale 1,500).",
+          "who": "human",
+          "whyHuman": "Payment and plan choice are a business decision on a logged-in billing page.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s2",
+              "s3"
+            ]
+          }
+        },
+        {
+          "text": "Handle 429 responses by waiting the Retry-After seconds; build backoff into the agent from day one.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s3"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Wire end users on Composio (if applicable)",
+      "effort": "10 min",
+      "wait": "none",
+      "required": "conditional",
+      "condition": "Only if your product runs on Composio",
+      "steps": [
+        {
+          "text": "Create one auth config for the TAVILY toolkit with scheme API_KEY; Composio-managed OAuth is N/A for this toolkit.",
+          "who": "agent",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Each end user supplies their own Tavily API key as the credential (generic_api_key); Composio stores it on the connected account and sends it on each request. One auth config applies to every user of that toolkit.",
+          "who": "both",
+          "whyHuman": "The end user must paste their own key; the agent prepares the auth config and connection flow.",
+          "evidence": {
+            "level": "documented",
+            "refs": [
+              "s7"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "title": "Tavily account",
+      "detail": "Sign up at app.tavily.com; email verification; no credit card for the free plan.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2",
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "API key from the dashboard",
+      "detail": "Key starts with tvly-; copy it once and store it server-side as TAVILY_API_KEY.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s4",
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "Bearer auth on every call",
+      "detail": "All endpoints require Authorization: Bearer <key>; base URL https://api.tavily.com. Tested: missing/invalid key returns 401.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p1",
+          "p4",
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "No OAuth artifacts",
+      "detail": "No client ID/secret, no redirect URI, no scopes, no consent screen, no app review. OIDC and OAuth discovery documents return 404 on the API host (tested).",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p2",
+          "p6",
+          "s7"
+        ]
+      }
+    },
+    {
+      "title": "Free tier budget",
+      "detail": "1,000 API credits/month, resets on the first of the month, no card. Basic search = 1 credit, advanced = 2; extract 1 credit per 5 URLs; research 4-250 credits per request.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Paid plan for production volume",
+      "detail": "Free plan: 100 requests/minute. 1,000 RPM needs PAYGO or a monthly plan (from $30/mo); Growth/Scale 1,500 RPM. Limits are per account/organization, shared by all its keys.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2",
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "Backend-only key storage",
+      "detail": "A leaked key exposes search, extract, crawl, map and research. Keep it in env/secret manager, never in browser code.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s1",
+          "s4"
+        ]
+      }
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "Endpoint-specific lower limits",
+      "detail": "/crawl 100 RPM, /map 100 RPM, /research 20 RPM on every plan, even paid ones. /usage: 10 requests per 10 minutes.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "429 with Retry-After",
+      "detail": "Over-limit requests return 429; wait the Retry-After seconds. Do not match on error text; use status + header.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "434 flex tier on free plans",
+      "detail": "Search with max_age_hours on a non-paying plan can be refused with 434 under load; retry or drop max_age_hours to be served from cache.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "title": "Credits reset monthly, not on billing date",
+      "detail": "Free credits reset on the first day of each month; exhausted credits stop all requests until reset or upgrade.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Research is dynamically priced",
+      "detail": "One /research call costs 4-110 credits (mini) or 15-250 credits (pro); a single pro task can eat a quarter of the free monthly budget.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Keyless mode covers only /search and /extract",
+      "detail": "Keyless (X-Tavily-Access-Mode: keyless) needs no account but cannot call /crawl, /map, /research; without the header the API demands a key (401, tested).",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5",
+          "p5"
+        ]
+      }
+    },
+    {
+      "title": "Optional attribution headers",
+      "detail": "X-Project-ID, X-Session-Id and X-Human-Id are optional; X-Human-Id is hashed by Tavily and useful when one key serves many end users.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s4"
+        ]
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "situation": "401 Unauthorized: missing or invalid API key on every call",
+      "whatToDo": "Regenerate the key in the app.tavily.com dashboard and update your secret store; verify the header is exactly 'Authorization: Bearer tvly-...'. Tested behavior: fake or missing key returns 401.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p1",
+          "p4"
+        ]
+      }
+    },
+    {
+      "situation": "429 Too Many Requests in production",
+      "whatToDo": "Back off for the Retry-After seconds, queue requests, and if sustained, enable PAYGO or a paid plan to raise RPM from 100 to 1,000+.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "situation": "Monthly credits exhausted (requests stop)",
+      "whatToDo": "Wait for the first-of-month reset or upgrade in app.tavily.com/billing; set a monthly usage limit per key in the dashboard to cap spend.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s2",
+          "s6"
+        ]
+      }
+    },
+    {
+      "situation": "434 Flex tier capacity exceeded on free plan",
+      "whatToDo": "Retry shortly, or omit max_age_hours so the request is served from cache; upgrade if live fetching is required.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s3"
+        ]
+      }
+    },
+    {
+      "situation": "Need /crawl, /map or /research in keyless prototype",
+      "whatToDo": "Create a free account and key; keyless mode only supports /search and /extract.",
+      "evidence": {
+        "level": "documented",
+        "refs": [
+          "s5"
+        ]
+      }
+    }
+  ],
+  "agentCan": [
+    "Write the SDK client (tavily-python / @tavily/core) or curl calls with the Bearer header",
+    "Set TAVILY_API_KEY in the backend env and wire secret-manager injection",
+    "Implement 429 backoff using Retry-After and 434 retry logic",
+    "Build the Composio API_KEY auth config for the TAVILY toolkit and the per-user key collection flow",
+    "Add X-Project-ID / X-Session-Id / X-Human-Id headers for per-user attribution",
+    "Monitor spend via GET /usage (10 req/10 min) and alert before credits run out"
+  ],
+  "humanMust": [
+    "Create the Tavily account at app.tavily.com and verify email (login session, tested redirect to /home)",
+    "Log in and copy the tvly- key from the dashboard into the secret store (key is only visible when logged in)",
+    "Choose and pay for a plan (PAYGO or monthly) in the billing page when the free tier is not enough, a business/payment decision",
+    "Accept Tavily's terms of service on signup"
+  ],
+  "oauth": {
+    "authorizeUrl": "none, Tavily has no OAuth authorize endpoint (no OIDC/OAuth discovery doc on api.tavily.com; both returned 404, tested)",
+    "tokenUrl": "none, no token exchange; the API key itself is the credential",
+    "pkce": "n/a",
+    "refreshTokens": "n/a, static API key with no expiry; rotate by generating a new key in the dashboard",
+    "redirectRules": "n/a, no redirect URI exists; on Composio there is no redirect URI to copy for this toolkit",
+    "scopeModel": "none, a key grants full access to the account's endpoints; use X-Project-ID / X-Session-Id / X-Human-Id headers for attribution, and per-key monthly limits in the dashboard to cap usage"
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Tavily Docs, Quickstart (get free API key, first call, SDKs)",
+      "url": "https://docs.tavily.com/documentation/quickstart",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s2",
+      "title": "Tavily Docs, Credits & Pricing (free 1,000 credits/mo, plan table, per-endpoint credit costs)",
+      "url": "https://docs.tavily.com/documentation/api-credits",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s3",
+      "title": "Tavily Docs, Rate Limits (RPM by plan, endpoint limits, 429/Retry-After, 434 flex tier)",
+      "url": "https://docs.tavily.com/documentation/rate-limits",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s4",
+      "title": "Tavily Docs, Headers & Authentication (base URL, Bearer auth, X-Project-ID, X-Session-Id, X-Human-Id)",
+      "url": "https://docs.tavily.com/documentation/api-headers",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s5",
+      "title": "Tavily Docs, Keyless access (X-Tavily-Access-Mode: keyless, /search and /extract only)",
+      "url": "https://docs.tavily.com/documentation/keyless",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s6",
+      "title": "Tavily Help Center, How can I create an API key? (dashboard steps, key name/type, monthly limit, 1,000 free credits)",
+      "url": "https://help.tavily.com/articles/9170796666-how-can-i-create-an-api-key",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s7",
+      "title": "Composio Docs, Tavily toolkit (Auth: API_KEY, Composio-managed OAuth N/A, 5 tools)",
+      "url": "https://docs.composio.dev/toolkits/tavily",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    }
+  ],
+  "uncertain": [
+    "Dashboard steps (key creation UI, key type Development vs Production, monthly limit) are documented in the Help Center but were not tested; no login was performed in this run (app.tavily.com redirects to /home, probe p3).",
+    "The current rate-limits doc says limits are per account/organization and depend on the plan, while the Help Center article describes per-key-type limits (Development 100 RPM, Production 1,000 RPM). Which model applies to a given account was not confirmed; treat the docs page as current.",
+    "Exact keyless-mode rate limit numbers are not published on the keyless docs page; only 'rate-limited' is stated.",
+    "Keyless mode could not be tested with http_probe because the tool cannot send custom headers; the probe without the header returned 401, which is consistent with the docs."
+  ],
+  "corrections": [
+    "Common belief: you must register an OAuth app with client ID/secret and a redirect URI. Correction: Tavily has no OAuth at all, no discovery document exists on api.tavily.com (404, tested p2/p6) and every endpoint takes a static Bearer API key.",
+    "Common belief: rate limits are per API key. Correction per the current docs: limits are set per organization/account and all keys in it share one limit; the limit depends on the plan (free 100 RPM, paid 1,000+).",
+    "Common belief: you need a paid plan to try the API. Correction: keyless mode runs /search and /extract with no account, and a free key gives 1,000 credits/month with no credit card."
+  ],
+  "slug": "tavily",
+  "composioManaged": null,
+  "probes": [
+    {
+      "id": "p1",
+      "what": "Does /search reject a fake Bearer key (proves API-key auth, no OAuth)?",
+      "request": "POST https://api.tavily.com/search",
+      "observedAt": "2026-12-22T15:51:13.522Z",
+      "result": "HTTP 401 | type application/json | body: { \"detail\": { \"error\": \"Unauthorized: missing or invalid API key.\" } }"
+    },
+    {
+      "id": "p2",
+      "what": "Is there an OAuth/OIDC discovery document on the API host?",
+      "request": "GET https://api.tavily.com/.well-known/openid-configuration",
+      "observedAt": "2026-12-22T15:51:13.522Z",
+      "result": "HTTP 404"
+    },
+    {
+      "id": "p3",
+      "what": "Does the Tavily dashboard require login (redirect target)?",
+      "request": "GET https://app.tavily.com",
+      "observedAt": "2026-12-22T15:51:13.522Z",
+      "result": "HTTP 307 | redirects to /home | body: /home"
+    },
+    {
+      "id": "p4",
+      "what": "Does /usage with no key return 401/403?",
+      "request": "GET https://api.tavily.com/usage",
+      "observedAt": "2026-12-22T15:51:13.522Z",
+      "result": "HTTP 401 | type application/json | body: {\"detail\":{\"error\":\"Unauthorized: missing API key.\"}}"
+    },
+    {
+      "id": "p5",
+      "what": "Does keyless mode (X-Tavily-Access-Mode: keyless, no credentials) return real results?",
+      "request": "POST https://api.tavily.com/search",
+      "observedAt": "2026-12-22T15:51:19.024Z",
+      "result": "HTTP 401 | type application/json | body: { \"detail\": { \"error\": \"Unauthorized: missing or invalid API key.\" } }"
+    },
+    {
+      "id": "p6",
+      "what": "Is there an OAuth authorization server metadata document on the API host?",
+      "request": "GET https://api.tavily.com/.well-known/oauth-authorization-server",
+      "observedAt": "2026-12-22T15:51:19.024Z",
+      "result": "HTTP 404"
+    }
+  ],
+  "generatedAt": "2026-12-22",
+  "generatedBy": "live-agent",
+  "audit": {
+    "model": "mistral-large-latest",
+    "durationSec": 90,
+    "searches": 5,
+    "fetches": 7,
+    "probes": 6,
+    "downgraded": 0,
+    "notes": [
+      "No app was created and nobody logged in. Console steps come from documentation, not from a test."
+    ]
+  },
+  "composio": {
+    "slug": "tavily",
+    "url": "https://docs.composio.dev/toolkits/tavily",
+    "authSchemes": [
+      "API_KEY"
+    ],
+    "managed": "n/a",
+    "redirectUri": null,
+    "checkedAt": "2026-12-22"
+  }
+}

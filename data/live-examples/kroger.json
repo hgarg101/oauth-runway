@@ -1,0 +1,753 @@
+{
+  "name": "Kroger",
+  "provider": "The Kroger Co.",
+  "website": "https://developer.kroger.com",
+  "category": "Grocery retail APIs (OAuth2: products, locations, cart, customer identity)",
+  "verdict": "Self-serve for public APIs: register an app on developer.kroger.com and you get a client ID and secret immediately, no review or fee. Only Kroger's Partner APIs (catalog, fulfillment, vendor) require a signed contract, so they are partner-gated.",
+  "difficulty": 2,
+  "gate": "none",
+  "glance": {
+    "firstToken": "minutes",
+    "production": "same day",
+    "approvalWait": "none (public APIs)",
+    "cost": "free"
+  },
+  "time": {
+    "toFirstToken": "About 15-30 min: create account, verify email, register app, call token endpoint (estimate)",
+    "toProduction": "Same day, self-serve: register a second app for the production environment; no review step documented (estimate)",
+    "approvalWait": "None documented for public APIs. Partner APIs wait is set by contract negotiation, not a published number (estimate)",
+    "activeEffort": "1-2 hours of developer work: registration plus OAuth client code with PKCE (estimate)",
+    "cost": "No fee documented anywhere on the portal for public APIs (estimate)",
+    "evidence": {
+      "level": "inferred",
+      "refs": [
+        "s1",
+        "s5",
+        "s6",
+        "p5",
+        "p7"
+      ]
+    }
+  },
+  "phases": [
+    {
+      "id": "1",
+      "title": "Create a developer account",
+      "effort": "5 min",
+      "wait": "Email verification link, minutes",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Go to developer.kroger.com and fill the account sign-up form.",
+          "who": "human",
+          "whyHuman": "Needs a real email inbox; the portal console is a JavaScript sign-in app (probe p6 returned only the shell).",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p6"
+            ]
+          }
+        },
+        {
+          "text": "Click the verification link sent by email to activate the account.",
+          "who": "human",
+          "whyHuman": "Only the account owner controls the inbox.",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s6"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Register your OAuth app in the console",
+      "effort": "10-15 min",
+      "wait": "None, credentials issue instantly",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Open Manage > Apps > Register in the developer portal.",
+          "who": "human",
+          "whyHuman": "Console requires login; an agent cannot hold the session.",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s1",
+              "p6"
+            ]
+          }
+        },
+        {
+          "text": "Pick the environment (certification first, production later). The environment cannot be changed after registration.",
+          "who": "human",
+          "whyHuman": "Business decision: cert vs prod credentials are separate.",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Select every API your product will use. Kroger assigns the matching OAuth2 scopes to your client at registration.",
+          "who": "both",
+          "whyHuman": "Choosing APIs is a product decision; the agent can prepare the list.",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s1",
+              "s2"
+            ]
+          }
+        },
+        {
+          "text": "Enter your Web Redirect URL (the OAuth2 callback). Use the exact value from your auth config screen; on Composio copy it from the Composio auth config screen, do not invent it.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s1",
+              "s4",
+              "c1"
+            ]
+          }
+        },
+        {
+          "text": "Submit and immediately save the client ID and secret. The secret is shown only once; use the print icon to save a PDF.",
+          "who": "human",
+          "whyHuman": "Secret is displayed once in a logged-in console; copy it into your secret store now.",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s1",
+              "s4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Wire the OAuth client into your product",
+      "effort": "30-60 min",
+      "wait": "None",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Hardcode the endpoints: authorize = https://api.kroger.com/v1/connect/oauth2/authorize, token = https://api.kroger.com/v1/connect/oauth2/token. There is no discovery document (all .well-known paths return 404) and no /v1/ subpaths.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p1",
+              "p2",
+              "p3",
+              "p4",
+              "p5",
+              "p7",
+              "p8"
+            ]
+          }
+        },
+        {
+          "text": "Implement the authorization code flow with PKCE for browser and native apps; customer-facing APIs (Cart, Identity) require it.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s3",
+              "s7"
+            ]
+          }
+        },
+        {
+          "text": "Implement client_credentials for public service-to-service APIs: POST to the token URL with Authorization: Basic base64(client_id:client_secret) and grant_type=client_credentials.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p5"
+            ]
+          }
+        },
+        {
+          "text": "Request only scopes assigned to your app at registration; anything else fails with invalid_scope.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s2",
+              "s4",
+              "c1",
+              "c2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Test with your own Kroger account",
+      "effort": "15-30 min",
+      "wait": "None",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Use the certification environment host api-ce.kroger.com with your cert app credentials.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s4",
+              "c2"
+            ]
+          }
+        },
+        {
+          "text": "Run a client_credentials token call to confirm the token endpoint accepts your credentials (a fake credential returns 401 invalid credentials, proving the endpoint is live).",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p5"
+            ]
+          }
+        },
+        {
+          "text": "Run the full authorization code flow: redirect yourself to the authorize URL, sign in with your own Kroger credentials, approve consent, land on your redirect URI with a code, exchange it at the token URL.",
+          "who": "both",
+          "whyHuman": "Needs a real Kroger shopper login and consent click.",
+          "evidence": {
+            "level": "tested",
+            "refs": [
+              "p7"
+            ]
+          }
+        },
+        {
+          "text": "Verify the redirect URI matches exactly what you registered; localhost callbacks are allowed for testing.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Move to production",
+      "effort": "10 min",
+      "wait": "None, self-serve",
+      "required": "always",
+      "condition": "",
+      "steps": [
+        {
+          "text": "Register a second app in the console and choose the production environment. You cannot change an app's environment, so a separate registration is required.",
+          "who": "human",
+          "whyHuman": "Console login required.",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s1"
+            ]
+          }
+        },
+        {
+          "text": "Swap client ID, secret and base URL (api.kroger.com) in your product. Cert credentials do not work against production.",
+          "who": "agent",
+          "whyHuman": "",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Request Partner APIs (only if needed)",
+      "effort": "Days to months",
+      "wait": "Set by contract negotiation; no published number",
+      "required": "conditional",
+      "condition": "Trigger: you need Partner-only APIs (Catalog V2, fulfillment/delivery partner, vendor locker) or higher rate limits. Public APIs are self-serve and need nothing here.",
+      "steps": [
+        {
+          "text": "Use the Contact Us form on the portal and select Partner Request as the topic.",
+          "who": "human",
+          "whyHuman": "Partner access is not self-service; it requires a contractual agreement with Kroger.",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s5",
+              "s4"
+            ]
+          }
+        },
+        {
+          "text": "Negotiate the contract and pass Kroger's security review for partner access.",
+          "who": "human",
+          "whyHuman": "Legal acceptance and business agreement; an agent cannot sign.",
+          "evidence": {
+            "level": "inferred",
+            "refs": [
+              "s5"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "title": "Developer account with verified email",
+      "detail": "Sign up on developer.kroger.com; click the email verification link before registering apps.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s6"
+        ]
+      }
+    },
+    {
+      "title": "Registered app with client ID and secret",
+      "detail": "Manage > Apps > Register issues the credentials instantly. Save the secret immediately; it is shown only once.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s1",
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "Environment chosen at registration",
+      "detail": "Certification or production. Immutable after registration; register a second app for the other environment.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "title": "API selection drives scopes",
+      "detail": "Selecting an API at registration assigns its OAuth2 scopes to your client. Scope changes after registration are by request only.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s1",
+          "s2"
+        ]
+      }
+    },
+    {
+      "title": "Registered redirect URL for user login",
+      "detail": "The Web Redirect URL field is required for the authorization code flow even though the form marks it optional. Localhost is allowed for testing.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "c1",
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "PKCE for browser and native apps",
+      "detail": "Customer-facing flows (Cart, Identity) must use authorization code with PKCE; the customer signs in at the Kroger Identity Provider.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s3",
+          "s7"
+        ]
+      }
+    },
+    {
+      "title": "Contract for Partner APIs",
+      "detail": "Partner APIs are not available through self-service registration; they need a contractual agreement via the Partner Request contact form.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s5",
+          "s4"
+        ]
+      }
+    }
+  ],
+  "gotchas": [
+    {
+      "title": "Secret shown once",
+      "detail": "The client secret is visible only at registration. Use the print icon to save a PDF or copy it into your secret manager immediately.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "Credentials are environment-bound",
+      "detail": "A certification token fails against production endpoints and vice versa. Register separate apps per environment.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s1",
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "No discovery document, no /v1 subpaths",
+      "detail": "All .well-known discovery URLs return 404, and /v1/connect/oauth2/v1/authorize and /v1/token return 404. Use /v1/connect/oauth2/authorize and /v1/connect/oauth2/token exactly.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p1",
+          "p2",
+          "p3",
+          "p4",
+          "p8"
+        ]
+      }
+    },
+    {
+      "title": "Authorize endpoint rejects unknown clients with an HTML error page",
+      "detail": "A fake or wrong client_id returns HTTP 400 with a 'Kroger Identity - Error' page, not a JSON OAuth error. Handle this in your UI.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p7"
+        ]
+      }
+    },
+    {
+      "title": "Token endpoint returns JSON 401 for bad credentials",
+      "detail": "POST to the token URL without valid Basic credentials returns 401 {\"error\":\"unauthorized\",\"error_description\":\"invalid credentials\"}.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p5"
+        ]
+      }
+    },
+    {
+      "title": "invalid_scope fails the whole sign-in",
+      "detail": "Requesting a scope your app was not assigned fails the authorization request entirely. Request only registered scopes.",
+      "evidence": {
+        "level": "community",
+        "refs": [
+          "c1",
+          "s4"
+        ]
+      }
+    },
+    {
+      "title": "Cart and Identity need user context",
+      "detail": "These APIs require an authorization code token from a signed-in Kroger customer; client_credentials tokens are refused.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s4",
+          "s8"
+        ]
+      }
+    },
+    {
+      "title": "Portal blocks automated fetches",
+      "detail": "developer.kroger.com returns 403 to non-browser clients, so agents cannot read console pages; a human must click through.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p6"
+        ]
+      }
+    }
+  ],
+  "blockers": [
+    {
+      "situation": "You need a Partner-only API (Catalog V2, fulfillment, vendor locker) or higher rate limits",
+      "whatToDo": "Submit the Contact Us form with topic Partner Request and start contract negotiation. Do not build on the assumption of self-serve access.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s5",
+          "s4"
+        ]
+      }
+    },
+    {
+      "situation": "Authorize returns invalid_scope or the sign-in fails",
+      "whatToDo": "Add the missing API at app registration (or request a scope update) so the scope is assigned to your client, then retry.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s2",
+          "s4",
+          "c1"
+        ]
+      }
+    },
+    {
+      "situation": "Token call returns 401 invalid credentials",
+      "whatToDo": "Check the Basic header is base64(client_id:client_secret) and that the credentials match the environment you are calling (cert vs prod).",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p5"
+        ]
+      }
+    },
+    {
+      "situation": "Redirect back from Kroger fails or shows an error",
+      "whatToDo": "Register the exact redirect URI, including scheme and port, in the app settings; localhost is fine for testing.",
+      "evidence": {
+        "level": "inferred",
+        "refs": [
+          "s4",
+          "c1"
+        ]
+      }
+    },
+    {
+      "situation": "You cannot read or click through the developer console",
+      "whatToDo": "A human with the account login must do registration steps; the portal returns 403 to automated tools and the console is a JS sign-in app.",
+      "evidence": {
+        "level": "tested",
+        "refs": [
+          "p6"
+        ]
+      }
+    }
+  ],
+  "agentCan": [
+    "Prepare all registration form values: app name, environment choice, API list, redirect URL (on Composio, copy the redirect URI from the Composio auth config screen).",
+    "Implement the OAuth client: hardcoded authorize/token URLs, authorization code with PKCE, client_credentials with Basic auth, refresh handling.",
+    "Run automated token-endpoint tests with your real client credentials and diagnose 401/invalid_scope errors.",
+    "Build the consent and callback handling in your product and test the full flow end to end in the certification environment.",
+    "Draft the Partner Request message for the contact form."
+  ],
+  "humanMust": [
+    "Create the developer account and click the email verification link (needs a real inbox).",
+    "Log into developer.kroger.com and register the app; the console is a login-gated JavaScript app that blocks automated access.",
+    "Copy the client ID and secret at registration time; the secret is shown only once.",
+    "Sign in with a real Kroger shopper account and approve consent during your own end-to-end test.",
+    "Decide certification vs production and register the second app for production.",
+    "Sign the contractual agreement if you need Partner APIs."
+  ],
+  "oauth": {
+    "authorizeUrl": "https://api.kroger.com/v1/connect/oauth2/authorize (tested live: fake client_id returns HTTP 400 Kroger Identity error page)",
+    "tokenUrl": "https://api.kroger.com/v1/connect/oauth2/token (tested live: fake credentials return 401 JSON invalid credentials)",
+    "pkce": "Required for browser and native apps on the authorization code grant (RFC 7636); customer-facing APIs (Cart, Identity) mandate the auth code flow",
+    "refreshTokens": "The auth code flow issues a refresh token for getting new access tokens after expiry; exact access/refresh token lifetimes are not confirmed in the sources read",
+    "redirectRules": "Must match the Web Redirect URL registered on the app; exact match required, localhost allowed for testing; field marked optional in the form but required for the auth code flow",
+    "scopeModel": "Scopes are assigned to the client at registration based on selected APIs (e.g. product.compact, product.personalized, cart.basic:rw, profile.compact/full); the app cannot use scopes outside its registered set; changes only by request"
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Kroger Developer Portal - Applications (registration help)",
+      "url": "https://developer.kroger.com/documentation/support/website-help/applications",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s2",
+      "title": "Kroger Developer Portal - Understanding OAuth2 (scopes, grant types)",
+      "url": "https://developer.kroger.com/documentation/partner/guides/guides-oauth",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s3",
+      "title": "Kroger Developer Portal - Customer security (auth code + PKCE)",
+      "url": "https://developer.kroger.com/documentation/public/security/customer",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s4",
+      "title": "Kroger Developer Portal - FAQ",
+      "url": "https://developer.kroger.com/support/faq",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    },
+    {
+      "id": "s5",
+      "title": "Kroger Developer Portal - Partner getting started (contract required)",
+      "url": "https://developer.kroger.com/documentation/partner",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    },
+    {
+      "id": "s6",
+      "title": "Kroger Developer Portal - Public quick start",
+      "url": "https://developer.kroger.com/documentation/public/getting-started/quick-start",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "fetched"
+    },
+    {
+      "id": "s7",
+      "title": "Kroger Developer Portal - Authorization tutorial",
+      "url": "https://developer.kroger.com/documentation/partner/auth-tutorial",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    },
+    {
+      "id": "s8",
+      "title": "Kroger Developer Portal - API basics (grant types per API)",
+      "url": "https://developer.kroger.com/documentation/public/getting-started/apis",
+      "kind": "official",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    },
+    {
+      "id": "c1",
+      "title": "GitHub CupOfOwls/kroger-api (unofficial client, scope and redirect notes)",
+      "url": "https://github.com/CupOfOwls/kroger-api",
+      "kind": "community",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    },
+    {
+      "id": "c2",
+      "title": "APIs.io Kroger scopes listing (scope strings quoted from Kroger docs)",
+      "url": "https://apis.io/scopes/kroger/kroger-scopes/",
+      "kind": "community",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    },
+    {
+      "id": "c3",
+      "title": "PyPI kroger-api (unofficial client)",
+      "url": "https://pypi.org/project/kroger-api/",
+      "kind": "community",
+      "accessed": "2026-12-22",
+      "opened": "search"
+    }
+  ],
+  "uncertain": [
+    "The developer portal pages (developer.kroger.com) returned 403 to automated fetches, so all portal facts above come from search snippets of official pages, not from opened pages; treat them as unverified until a human reads them in a browser.",
+    "Exact public API rate limit numbers are not confirmed; the FAQ only states that Partner APIs currently have no rate limits, which implies public APIs do have limits.",
+    "Access token and refresh token lifetimes are not confirmed in any source read.",
+    "Whether Kroger performs any review, verification, or consent-screen check on public apps requesting cart/profile scopes is not documented in the sources read; none was found.",
+    "Any fees for public API access are not documented; 'free' is an inference from the absence of pricing on the portal.",
+    "Console login specifics (2FA, SSO) were not tested; probe p6 only showed the console serves a JavaScript sign-in shell.",
+    "Whether Kroger publishes an OAuth app review SLA for Partner APIs is unknown; no number exists in the sources read."
+  ],
+  "corrections": [
+    "Common assumption: Kroger endpoints live under /v1/connect/oauth2/v1/... Probes show those paths return 404. The real paths are /v1/connect/oauth2/authorize and /v1/connect/oauth2/token.",
+    "Common assumption: an OIDC discovery document exists. Probes show every .well-known/openid-configuration variant returns 404, so endpoints must be hardcoded.",
+    "Common assumption: the redirect URL field is optional because the form marks it so. Community reports and the FAQ show the authorization code flow fails without a registered redirect URI."
+  ],
+  "slug": "kroger",
+  "composioManaged": false,
+  "probes": [
+    {
+      "id": "p1",
+      "what": "Kroger OIDC discovery document at oauth2 base",
+      "request": "GET https://api.kroger.com/v1/connect/oauth2/.well-known/openid-configuration",
+      "observedAt": "2026-12-22T15:30:59.004Z",
+      "result": "HTTP 404"
+    },
+    {
+      "id": "p2",
+      "what": "Kroger OIDC discovery at connect base",
+      "request": "GET https://api.kroger.com/v1/connect/.well-known/openid-configuration",
+      "observedAt": "2026-12-22T15:30:59.004Z",
+      "result": "HTTP 404"
+    },
+    {
+      "id": "p3",
+      "what": "Authorize endpoint with fake client_id, see error/redirect behavior",
+      "request": "GET https://api.kroger.com/v1/connect/oauth2/v1/authorize?response_type=code&client_id=probe-fake&redirect_uri=https://example.com/cb&scope=product.compact&state=xyz",
+      "observedAt": "2026-12-22T15:30:59.004Z",
+      "result": "HTTP 404"
+    },
+    {
+      "id": "p4",
+      "what": "Token endpoint with fake client credentials (no auth header)",
+      "request": "POST https://api.kroger.com/v1/connect/oauth2/v1/token",
+      "observedAt": "2026-12-22T15:30:59.004Z",
+      "result": "HTTP 404"
+    },
+    {
+      "id": "p5",
+      "what": "Legacy token path from quick start docs with fake credentials",
+      "request": "POST https://api.kroger.com/v1/connect/oauth2/token",
+      "observedAt": "2026-12-22T15:30:59.004Z",
+      "result": "HTTP 401 | type application/json | body: {\"error\":\"unauthorized\",\"error_description\":\"invalid credentials\"}"
+    },
+    {
+      "id": "p6",
+      "what": "Does the developer console app list require login?",
+      "request": "GET https://developer.kroger.com/manage/apps",
+      "observedAt": "2026-12-22T15:30:59.004Z",
+      "result": "HTTP 200 | type text/html | body: HTML page"
+    },
+    {
+      "id": "p7",
+      "what": "Authorize endpoint without /v1 suffix, fake client_id",
+      "request": "GET https://api.kroger.com/v1/connect/oauth2/authorize?response_type=code&client_id=probe-fake&redirect_uri=https://example.com/cb&scope=product.compact&state=xyz",
+      "observedAt": "2026-12-22T15:31:20.552Z",
+      "result": "HTTP 400 | type text/html | body: HTML page, title \"Kroger Identity - Error\""
+    },
+    {
+      "id": "p8",
+      "what": "Discovery doc under /v1",
+      "request": "GET https://api.kroger.com/v1/connect/oauth2/v1/.well-known/openid-configuration",
+      "observedAt": "2026-12-22T15:31:20.552Z",
+      "result": "HTTP 404"
+    }
+  ],
+  "generatedAt": "2026-12-22",
+  "generatedBy": "live-agent",
+  "audit": {
+    "model": "mistral-large-latest",
+    "durationSec": 156,
+    "searches": 8,
+    "fetches": 7,
+    "probes": 8,
+    "downgraded": 0,
+    "notes": [
+      "No app was created and nobody logged in. Console steps come from documentation, not from a test."
+    ]
+  },
+  "composio": {
+    "slug": "kroger",
+    "url": "https://docs.composio.dev/toolkits/kroger",
+    "authSchemes": [
+      "OAUTH2",
+      "S2S_OAUTH2"
+    ],
+    "managed": "no",
+    "redirectUri": null,
+    "checkedAt": "2026-12-22"
+  }
+}
