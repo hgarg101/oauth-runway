@@ -10,7 +10,9 @@ export const dynamic = "force-dynamic";
 // POST starts a run and returns its id at once. The run continues after the response (after()).
 // GET returns the events since `from`. The page polls every 2 seconds.
 // Why: on Vercel a 2-minute event stream stalled or closed in about half the test runs. Short requests do not.
-// Jobs live in this server instance's memory. If the instance is replaced mid-run, GET answers 404 and the page says so.
+// Jobs live in this server instance's memory. When Vercel routes a poll to another instance, GET answers 404;
+// the page keeps polling, and later polls reach the first instance again (seen in tests: 19 misses, then done).
+// Shared storage would remove the misses.
 
 interface Job {
   events: AgentEvent[];

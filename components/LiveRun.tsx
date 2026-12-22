@@ -55,9 +55,10 @@ export function LiveRun() {
             status = r.status;
             j = await r.json();
           } catch {}
-          if (status === 404) return fail(j?.error ?? "This run is no longer on the server. Please try again.");
-          if (!j || !j.events) {
-            if (++misses > 8) return fail("The server stopped answering. Please try again.");
+          // A 404 means another server instance answered and does not know this run. The run is still going on the
+          // first instance, and later polls reach it again, so keep polling. Give up only after about 2.5 minutes of misses.
+          if (status === 404 || !j || !j.events) {
+            if (++misses > 70) return fail("The server lost this run. Please try again.");
             continue;
           }
           misses = 0;
