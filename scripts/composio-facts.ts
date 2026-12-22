@@ -2,7 +2,8 @@
 // Run: npx tsx scripts/composio-facts.ts
 import fs from "node:fs";
 import path from "node:path";
-import { hasOAuth, toolkitFacts, toolkitSlug } from "../lib/composio";
+import { hasOAuth, toolkitSlug } from "../lib/composio";
+import { toolkitFacts } from "../lib/composio-server";
 
 (async () => {
   for (const dir of ["data/guides", "data/live-examples"]) {

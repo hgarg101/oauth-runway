@@ -1,5 +1,6 @@
 import type { Guide } from "./schema";
 import { GuideDraft, danglingRefs, guideDraftJsonSchema } from "./validate";
+import { safeFetch } from "./http";
 import { assertPublicHttps, readCapped, runProbe, type ProbeResult } from "./probe";
 import { buildGuide, normUrl, systemPrompt, type AgentEvent } from "./agent";
 
@@ -25,12 +26,12 @@ type ToolCall = { id: string; function: { name: string; arguments: string | Reco
 
 async function mistral(path: string, body: unknown, timeoutMs = 120_000): Promise<any> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(`${API}${path}`, {
-      cache: "no-store",
+    const res = await safeFetch(`${API}${path}`, {
       method: "POST",
       headers: { authorization: `Bearer ${process.env.MISTRAL_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
+      timeoutMs,
+      maxBytes: 8_000_000,
     });
     if (res.ok) return res.json();
     const text = (await res.text()).slice(0, 400);
@@ -144,9 +145,8 @@ async function readerFallback(url: string): Promise<string | null> {
   if (process.env.GUIDE_READER === "off") return null;
   try {
     await assertPublicHttps(url);
-    const res = await fetch(`https://r.jina.ai/${url}`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(20_000),
+    const res = await safeFetch(`https://r.jina.ai/${url}`, {
+      timeoutMs: 20_000,
       headers: { accept: "text/plain", "x-return-format": "markdown" },
     });
     if (!res.ok) {
@@ -176,10 +176,8 @@ async function openDirect(raw: string): Promise<{ ok: boolean; text: string; fin
   try {
     for (let hop = 0; hop < 5; hop++) {
       const u = await assertPublicHttps(url);
-      const res = await fetch(u, {
-      cache: "no-store",
-        redirect: "manual",
-        signal: AbortSignal.timeout(12_000),
+      const res = await safeFetch(u, {
+        timeoutMs: 12_000,
         headers: {
           "user-agent": "Mozilla/5.0 (compatible; oauth-runway/0.1; setup research)",
           accept: "text/markdown, text/html;q=0.9, text/plain;q=0.8, */*;q=0.5",

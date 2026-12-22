@@ -1,5 +1,6 @@
 import dns from "node:dns/promises";
 import net from "node:net";
+import { safeFetch } from "./http";
 
 // A safe, read-only HTTP probe. The live agent uses it to test what a provider
 // really answers, with no login and no secrets. It is the only "tested" evidence
@@ -76,13 +77,10 @@ export async function runProbe(
     if (!addrs.length || addrs.some((a) => isPrivate(a.address))) {
       return { ...base, result: "Refused: host resolves to a private or local address." };
     }
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 9000);
-    const res = await fetch(u, {
-      cache: "no-store",
+    const res = await safeFetch(u, {
       method,
-      redirect: "manual", // we want to see the redirect, not follow it
-      signal: ctrl.signal,
+      timeoutMs: 9000,
+      maxBytes: 60_000,
       headers: {
         "user-agent": "oauth-runway-probe/0.1 (read-only setup research)",
         accept: "application/json, text/html;q=0.8, */*;q=0.5",
@@ -94,7 +92,6 @@ export async function runProbe(
     if (method !== "HEAD") {
       text = (await readCapped(res, 60_000)).slice(0, 6000);
     }
-    clearTimeout(timer);
     const loc = res.headers.get("location");
     const ct = res.headers.get("content-type") || "";
     const www = res.headers.get("www-authenticate");
@@ -112,7 +109,7 @@ export async function runProbe(
     if (body) parts.push(`body: ${body}`);
     return { ...base, result: parts.join(" | ") };
   } catch (e) {
-    const msg = e instanceof Error ? (e.name === "AbortError" ? "timed out after 9 s" : e.message) : String(e);
+    const msg = e instanceof Error ? (e.message) : String(e);
     return { ...base, result: `No answer: ${msg}` };
   }
 }

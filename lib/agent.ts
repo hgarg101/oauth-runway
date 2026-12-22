@@ -380,7 +380,7 @@ export function provider(): "mistral" | "claude" | null {
 
 export async function runGuideAgent(query: string, emit: (e: AgentEvent) => void): Promise<Guide | null> {
   // Step 0 is deterministic: read Composio's own toolkit page before the model starts.
-  const { resolveFacts, factsForPrompt, hasOAuth } = await import("./composio");
+  const { resolveFacts, factsForPrompt, hasOAuth } = await import("./composio-server").then(async (m) => ({ ...m, ...(await import("./composio")) }));
   const facts = await resolveFacts(query, composioStatus(query).toolkit?.slug);
   emit({
     type: "status",

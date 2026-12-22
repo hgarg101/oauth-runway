@@ -32,20 +32,6 @@ export function parseToolkitPage(slug: string, md: string): ComposioFacts | null
   };
 }
 
-export async function toolkitFacts(slug: string | undefined): Promise<ComposioFacts | null> {
-  if (!slug) return null;
-  try {
-    const res = await fetch(`https://docs.composio.dev/toolkits/${slug}.md`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
-    if (!res.ok) {
-      await res.body?.cancel().catch(() => {});
-      return null;
-    }
-    return parseToolkitPage(slug, await res.text());
-  } catch {
-    return null;
-  }
-}
-
 export const hasOAuth = (f: ComposioFacts) => f.authSchemes.some((s) => /OAUTH/i.test(s));
 
 /** One paragraph for the agent, so its guide starts from Composio's answer. */
@@ -61,18 +47,3 @@ export function factsForPrompt(f: ComposioFacts | null): string {
   ].join("\n");
 }
 
-/** Find the toolkit page for a typed name or URL: the whole name first, then each word ("Microsoft Outlook" -> outlook). */
-export async function resolveFacts(text: string, known?: string): Promise<ComposioFacts | null> {
-  const bare = text
-    .replace(/\(.*?\)/g, " ")
-    .replace(/^https?:\/\/(www\.)?/i, "")
-    .split(/[/?#]/)[0]
-    .replace(/\.(com|io|dev|app|co|net|org|ai)$/i, "");
-  const words = bare.split(/[^a-z0-9]+/i).filter((w) => w.length > 2).reverse();
-  const tries = [...new Set([known, toolkitSlug(bare), ...words.map(toolkitSlug)].filter(Boolean))] as string[];
-  for (const t of tries.slice(0, 4)) {
-    const f = await toolkitFacts(t);
-    if (f) return f;
-  }
-  return null;
-}
