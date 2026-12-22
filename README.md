@@ -167,7 +167,7 @@ The first deploy streamed a run over one 2-minute connection. On Vercel about ha
 2. **`fetch` timeouts.** Runs died about 12 seconds after a page open, which is the page timeout. Every outgoing request now goes through a plain HTTPS client with a safe timeout and a size cap (`lib/http.ts`).
 3. **One long stream.** Even a plain one-line-per-second test stream stalled on Vercel. The run is now a job that continues after the response, and the page polls (`app/api/generate/route.ts`).
 
-Vercel sometimes routes a poll to a second server instance that does not know the run. The page keeps polling and reaches the first instance again. I ran this design 8 times on Vercel. 7 finished, and one of those rode through 19 such misses. The eighth was counted as lost by an early test poller that gave up after 3 misses, before I knew runs recover. Shared storage for run state would remove the misses. I have not added it.
+Vercel sometimes routes a poll to a second server instance that does not know the run. The page keeps polling and reaches the first instance again. I ran this design 8 times on Vercel. 7 finished, and one of those rode through 19 such misses. The eighth was counted as lost by an early test poller that gave up after 3 misses, before I knew runs recover. Before submitting I ran 3 more. 2 finished in 127 s and 134 s with no misses. One lost its job after 27 events, right after a new deploy. So expect about 1 run in 5 to need a second try. Shared storage for run state would remove this. I have not added it.
 
 ## First-hand test: one real GitHub app
 
