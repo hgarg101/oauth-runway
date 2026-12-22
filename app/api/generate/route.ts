@@ -62,7 +62,13 @@ export async function POST(req: Request) {
         }
         runs.push(now);
         const beat = setInterval(() => {
-          if (open) controller.enqueue(enc.encode(`: keep-alive ${Math.round((Date.now() - now) / 1000)}s rss=${Math.round(process.memoryUsage().rss / 1e6)}MB\n\n`));
+          if (!open) return;
+          try {
+            controller.enqueue(enc.encode(`: keep-alive ${Math.round((Date.now() - now) / 1000)}s rss=${Math.round(process.memoryUsage().rss / 1e6)}MB\n\n`));
+          } catch {
+            // The client left. Stop writing; an uncaught error here would end the process for every run on it.
+            open = false;
+          }
         }, 15000);
         live.add(send);
         try {
