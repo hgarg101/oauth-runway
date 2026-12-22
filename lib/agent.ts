@@ -18,7 +18,7 @@ export type AgentEvent =
   | { type: "probe"; request: string; result: string; what: string }
   | { type: "note"; text: string }
   | { type: "audit"; text: string }
-  | { type: "done"; slug: string }
+  | { type: "done"; slug: string; guide?: Guide }
   | { type: "error"; text: string };
 
 const MODEL = process.env.GUIDE_MODEL || "claude-opus-5-6";

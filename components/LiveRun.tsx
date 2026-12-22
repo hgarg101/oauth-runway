@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-type Ev = { type: string; text?: string; query?: string; url?: string; request?: string; result?: string; what?: string; slug?: string };
+type Ev = { type: string; text?: string; query?: string; url?: string; request?: string; result?: string; what?: string; slug?: string; guide?: unknown };
 
 export function LiveRun() {
   const params = useSearchParams();
@@ -48,11 +48,19 @@ export function LiveRun() {
             const line = part.split("\n").find((l) => l.startsWith("data: "));
             if (!line) continue;
             const ev = JSON.parse(line.slice(6)) as Ev;
+            const unsaved = Boolean(ev.guide);
+            if (unsaved) {
+              try {
+                sessionStorage.setItem("runway:live", JSON.stringify(ev.guide));
+              } catch {}
+              ev.guide = true;
+            }
             setEvents((e) => [...e, ev]);
             if (ev.type === "done" && ev.slug) {
               finished = true;
               setState("done");
-              setTimeout(() => router.push(`/g/${ev.slug}`), 900);
+              const to = unsaved ? "/live" : `/g/${ev.slug}`;
+              setTimeout(() => router.push(to), 900);
             }
             if (ev.type === "error") {
               finished = true;
@@ -135,7 +143,7 @@ export function LiveRun() {
                 </>
               ) : null}
               {["status", "note", "audit", "error"].includes(e.type) ? e.text : null}
-              {e.type === "done" ? `Saved as /g/${e.slug}` : null}
+              {e.type === "done" ? (e.guide ? "Guide ready. Opening it in this tab." : `Saved as /g/${e.slug}`) : null}
             </span>
           </div>
         ))}

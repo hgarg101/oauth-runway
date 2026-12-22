@@ -161,6 +161,7 @@ Probe safety: HTTPS only, port 443 only, public hosts only (private and local ad
 
 ## Limitations
 
+- On the live site a generated guide is not saved on the server. It opens from your browser tab at `/live`, with copy buttons for Markdown and JSON. A Vercel Blob store (`BLOB_READ_WRITE_TOKEN`) turns saving on.
 - **No app was created and nothing was sent for review.** Console steps are documented, not tested. No review time is first-hand. Review times are the provider's stated numbers or community reports, and the guide says which.
 - **Guides age.** Providers changed their rules in 2025-2026 (GitHub token expiry, Slack rate limits, Salesforce External Client Apps). Each guide shows its research date. A real product needs a re-check schedule and a "this changed" diff.
 - **The independent check covered 4 of 8 guides and about 9 claims each.** The other 4 guides had one research pass only.

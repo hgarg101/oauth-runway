@@ -1,7 +1,10 @@
 "use client";
 import { useState } from "react";
+import type { Guide } from "@/lib/schema";
+import { guideToMarkdown } from "@/lib/markdown";
 
-export function CopyBar({ slug, name }: { slug: string; name: string }) {
+// `guide` is passed for an unsaved live guide: the server has no copy, so the text is built in the browser.
+export function CopyBar({ slug, name, guide }: { slug: string; name: string; guide?: Guide }) {
   const [done, setDone] = useState("");
   const flash = (k: string) => {
     setDone(k);
@@ -15,12 +18,14 @@ export function CopyBar({ slug, name }: { slug: string; name: string }) {
       flash("fail");
     }
   };
-  const md = async () => (await fetch(`/api/guides/${slug}?format=md`)).text();
+  const md = async () => (guide ? guideToMarkdown(guide) : (await fetch(`/api/guides/${slug}?format=md`)).text());
   return (
     <div className="actions">
-      <button className="btn-ghost" onClick={() => copy("link", window.location.href.split("#")[0])}>
-        {done === "link" ? "Link copied" : "Copy link"}
-      </button>
+      {guide ? null : (
+        <button className="btn-ghost" onClick={() => copy("link", window.location.href.split("#")[0])}>
+          {done === "link" ? "Link copied" : "Copy link"}
+        </button>
+      )}
       <button className="btn-ghost" onClick={async () => copy("md", await md())}>
         {done === "md" ? "Markdown copied" : "Copy as Markdown"}
       </button>
@@ -38,9 +43,15 @@ export function CopyBar({ slug, name }: { slug: string; name: string }) {
       >
         {done === "agent" ? "Agent brief copied" : "Copy brief for my agent"}
       </button>
-      <a className="btn-ghost" href={`/api/guides/${slug}`}>
-        JSON
-      </a>
+      {guide ? (
+        <button className="btn-ghost" onClick={() => copy("json", JSON.stringify(guide, null, 2))}>
+          {done === "json" ? "JSON copied" : "Copy JSON"}
+        </button>
+      ) : (
+        <a className="btn-ghost" href={`/api/guides/${slug}`}>
+          JSON
+        </a>
+      )}
       {done === "fail" ? <span className="small muted">Copy failed. Use the JSON link.</span> : null}
     </div>
   );

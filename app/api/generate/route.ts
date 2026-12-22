@@ -54,7 +54,10 @@ export async function POST(req: Request) {
           const guide = await runGuideAgent(q, send);
           if (guide) {
             await saveGuide(guide);
-            send({ type: "done", slug: guide.slug });
+            // On Vercel without a Blob store the file lands in one instance's /tmp and the next request cannot see it.
+            // Then the guide travels in the event and the browser shows it from the tab.
+            const shared = !process.env.VERCEL || Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+            send(shared ? { type: "done", slug: guide.slug } : { type: "done", slug: guide.slug, guide });
           }
         } finally {
           clearInterval(beat);

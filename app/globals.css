@@ -391,3 +391,5 @@ dl { margin: 0; }
 .brand { white-space: nowrap; }
 
 .lensbar.status { margin-bottom: 0; border-color: var(--ink); }
+
+.notice { border: 1px solid var(--ink); background: #fff; padding: 12px 16px; margin: 0 0 24px; font-size: 14px; }
