@@ -130,8 +130,9 @@
           "who": "both",
           "whyHuman": "The agent prepares the values. The human submits the form in the logged-in session.",
           "evidence": {
-            "level": "documented",
+            "level": "tested",
             "refs": [
+              "p10",
               "s3"
             ]
           }
@@ -179,14 +180,14 @@
       "required": "always",
       "steps": [
         {
-          "text": "Register each callback URL. Both app types accept up to 10. With Composio, copy the URL from your auth config.",
+          "text": "Register each callback URL. Both app types accept up to 10. With Composio, register the v1 and the v3 URL; our test request used v1.",
           "who": "both",
           "whyHuman": "Settings pages need the logged-in session.",
           "evidence": {
-            "level": "documented",
+            "level": "tested",
             "refs": [
-              "s3",
-              "s4",
+              "p10",
+              "p12",
               "s13"
             ]
           }
@@ -215,11 +216,12 @@
           }
         },
         {
-          "text": "For an OAuth app, request the smallest scope set. No scope gives read-only access to public data.",
+          "text": "Request the smallest scope set. Composio's form preselects 7 scopes, with repo and workflow. Remove what you do not need.",
           "who": "agent",
           "evidence": {
-            "level": "documented",
+            "level": "tested",
             "refs": [
+              "p11",
               "s14"
             ]
           }
@@ -285,6 +287,7 @@
           "evidence": {
             "level": "tested",
             "refs": [
+              "p12",
               "p2"
             ]
           }
@@ -769,6 +772,27 @@
       "request": "GET https://api.github.com/user with Authorization: Bearer gho_fake",
       "result": "401 with message \"Bad credentials\".",
       "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p10",
+      "what": "Real setup: register an OAuth app in the GitHub console.",
+      "request": "Console: github.com/settings/applications/new on a personal account. Name, homepage URL, description, two redirect URIs (Composio v3 and v1), then Register application.",
+      "result": "App created at once with a client ID. No review and no email check. The form says up to 10 redirect URIs. 'Expire user access tokens' was ticked by default. Device Flow and wildcard matching were off by default. Agent time: under 2 minutes.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p11",
+      "what": "Real setup: create a Composio auth config on our own GitHub app.",
+      "request": "Console: Composio dashboard, Platform mode, Auth Configs, Create Auth Config, GitHub, OAuth 2.0, Your Own Credentials. Client ID typed by the agent. Client secret generated and pasted by the human.",
+      "result": "Auth config created at once with an ac_ ID, management 'Custom', status Enabled, on the free plan. The form showed the v1 redirect URI (api/v1/auth-apps/add), not the v3 one. It preselected 7 scopes: repo, user, gist, notifications, project, workflow, codespace. We kept only user.",
+      "observedAt": "2026-12-22"
+    },
+    {
+      "id": "p12",
+      "what": "Real setup: connect one GitHub account through Composio and check its status.",
+      "request": "Console: Connect Account on the auth config. Composio opened a Connect Link, then GitHub's 'Authorize OAuth Runway test' screen. The human approved it.",
+      "result": "The authorize request carried redirect_uri=https://backend.composio.dev/api/v1/auth-apps/add, scope=user and code_challenge_method=S256. After approval the auth config showed 1 connection with status Active. We did not call a tool or run a token refresh.",
+      "observedAt": "2026-12-22"
     }
   ],
   "sources": [
@@ -872,8 +896,8 @@
     }
   ],
   "uncertain": [
-    "We did not create an app or complete a real authorization. Every step after login is documented, not tested.",
-    "Composio callback URL: the Composio GitHub page shows https://backend.composio.dev/api/v1/auth-apps/add. Another documented Composio value is https://backend.composio.dev/api/v3/toolkits/auth/callback. Copy the value from your own auth config.",
+    "We created one OAuth app on a personal account and connected one account through Composio (probes p10 to p12). We did not test token refresh, a tool call, a GitHub App, or an organization with access restrictions.",
+    "Composio callback URL: the docs name a v3 URL, but the dashboard form and the real authorize request used https://backend.composio.dev/api/v1/auth-apps/add on 22 Dec 2026. This may change. Register both URLs on GitHub.",
     "How long a customer organization owner takes to approve or install. GitHub publishes no number and it depends on each customer.",
     "Marketplace listing review time. The docs say only that an onboarding expert will reach out. We found no official duration.",
     "Publisher verification time. The docs say GitHub will review and let you know, with no duration.",
@@ -891,7 +915,9 @@
     "First believed GitHub OAuth apps do not support PKCE. The docs list code_challenge with S256 as strongly recommended.",
     "First believed any subdirectory of the callback URL is accepted. That is now the optional wildcard mode; new callback URLs use exact match.",
     "Expected the token endpoint to return an incorrect_client_credentials JSON error for a fake client. Probe p3 returned HTTP 404 with {\"error\":\"Not Found\"}.",
-    "Expected the Composio callback to be the v3 URL. The Composio GitHub toolkit page shows the v1 auth-apps/add URL."
+    "Expected the Composio callback to be the v3 URL. The Composio GitHub toolkit page shows the v1 auth-apps/add URL.",
+    "Expected to choose one of Composio's two callback URLs. GitHub accepted both on one app, and the real authorize request used the v1 URL (probe p12).",
+    "Expected the own-app form in Composio to start with no scopes. It preselected 7, including repo and workflow (probe p11)."
   ],
   "generatedAt": "2026-12-22",
   "generatedBy": "seed-research",

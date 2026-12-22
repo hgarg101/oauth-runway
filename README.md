@@ -169,10 +169,34 @@ The first deploy streamed a run over one 2-minute connection. On Vercel about ha
 
 Vercel sometimes routes a poll to a second server instance that does not know the run. The page keeps polling and reaches the first instance again. I ran this design 8 times on Vercel. 7 finished, and one of those rode through 19 such misses. The eighth was counted as lost by an early test poller that gave up after 3 misses, before I knew runs recover. Shared storage for run state would remove the misses. I have not added it.
 
+## First-hand test: one real GitHub app
+
+On 22 Dec 2026 I ran the GitHub guide for real, with a browser agent and me as the human.
+
+| Step | Who did it | Result |
+|---|---|---|
+| Sign in to GitHub and Composio | Human | Agent never saw a password |
+| Register the OAuth app (name, homepage, 2 redirect URIs) | Agent | Created at once, no review, under 2 minutes |
+| Generate the client secret and paste it into Composio | Human | Agent never saw the secret |
+| Create the Composio auth config with own credentials | Agent | `ac_` ID at once, management "Custom", free plan |
+| Approve GitHub's consent screen | Human | One screen, `user` scope only |
+| Check the connected account | Agent | Status **Active** |
+
+The human did 3 things: sign in, handle the secret, approve consent. This matches the guide's split.
+
+What the real run taught me, now in the GitHub guide as probes p10 to p12:
+
+- **Composio sends the v1 callback in practice.** The dashboard form and the authorize request both used `api/v1/auth-apps/add`. The docs name the v3 URL. A developer who registers only v3 would get a redirect mismatch.
+- **GitHub takes up to 10 redirect URIs**, so the safe fix is to register both.
+- **Composio preselects 7 scopes** on an own-app config, including `repo` and `workflow`. I kept only `user`.
+- **"Expire user access tokens" is on by default** for a new app, as the guide says.
+
+Not tested: a tool call, a token refresh, a GitHub App, and an organization with access restrictions.
+
 ## Limitations
 
 - On the live site a generated guide is not saved on the server. It opens from your browser tab at `/live`, with copy buttons for Markdown and JSON. A Vercel Blob store (`BLOB_READ_WRITE_TOKEN`) turns saving on.
-- **No app was created and nothing was sent for review.** Console steps are documented, not tested. No review time is first-hand. Review times are the provider's stated numbers or community reports, and the guide says which.
+- **One real app was created (GitHub), and nothing was sent for review.** For the other guides, console steps are documented, not tested. No review time is first-hand. Review times are the provider's stated numbers or community reports, and the guide says which.
 - **Guides age.** Providers changed their rules in 2025-2026 (GitHub token expiry, Slack rate limits, Salesforce External Client Apps). Each guide shows its research date. A real product needs a re-check schedule and a "this changed" diff.
 - **The independent check covered 4 of 8 guides and about 9 claims each.** The other 4 guides had one research pass only.
 - **The Claude version of the agent (`lib/agent.ts`) was never run.** It is in the repo and type-checks, but all live tests used Mistral. Treat it as unverified.
@@ -184,7 +208,7 @@ Vercel sometimes routes a poll to a second server instance that does not know th
 
 ## What I would build next
 
-1. **Create one real app end to end.** A human signs in to GitHub or Slack. The agent does the rest of the console. Then show a connected account going ACTIVE in Composio on that auth config. This turns "Documented" console steps into first-hand ones.
+1. **Repeat the real setup on a provider with a review.** The GitHub test below had no approval wait. Slack or Google would give a first-hand review time.
 2. **Build the 100 from Composio's catalog, not from a list of famous apps.** The catalog has 1,089 OAuth toolkits; 930 have no managed app. The managed 159 need one generated verdict each. The other 930 need the full guide, starting with the most-used. A run costs about 2 minutes and needs no human until the review sample.
 3. **Store claims as rows and check the quote.** Each claim keeps its source URL and the sentence that supports it. A nightly job fetches the page and checks the sentence is still there. The health metric is the share of live claims verified inside their freshness window, with a target of 95%.
 4. **Flag Composio's two callback URLs.** The auth config page gives the v3 callback. The Gmail, Shopify and Salesforce toolkit pages still give the v1 one. A public issue (ComposioHQ/composio#2999, Xero) shows a developer who registered the displayed URI and still got `Invalid redirect_uri`. The guide prints the toolkit page's value and names both. The docs should name one.
