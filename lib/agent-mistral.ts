@@ -26,6 +26,7 @@ type ToolCall = { id: string; function: { name: string; arguments: string | Reco
 async function mistral(path: string, body: unknown, timeoutMs = 120_000): Promise<any> {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(`${API}${path}`, {
+      cache: "no-store",
       method: "POST",
       headers: { authorization: `Bearer ${process.env.MISTRAL_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify(body),
@@ -144,6 +145,7 @@ async function readerFallback(url: string): Promise<string | null> {
   try {
     await assertPublicHttps(url);
     const res = await fetch(`https://r.jina.ai/${url}`, {
+      cache: "no-store",
       signal: AbortSignal.timeout(20_000),
       headers: { accept: "text/plain", "x-return-format": "markdown" },
     });
@@ -175,6 +177,7 @@ async function openDirect(raw: string): Promise<{ ok: boolean; text: string; fin
     for (let hop = 0; hop < 5; hop++) {
       const u = await assertPublicHttps(url);
       const res = await fetch(u, {
+      cache: "no-store",
         redirect: "manual",
         signal: AbortSignal.timeout(12_000),
         headers: {

@@ -79,6 +79,7 @@ export async function runProbe(
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 9000);
     const res = await fetch(u, {
+      cache: "no-store",
       method,
       redirect: "manual", // we want to see the redirect, not follow it
       signal: ctrl.signal,

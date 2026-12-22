@@ -35,7 +35,7 @@ export function parseToolkitPage(slug: string, md: string): ComposioFacts | null
 export async function toolkitFacts(slug: string | undefined): Promise<ComposioFacts | null> {
   if (!slug) return null;
   try {
-    const res = await fetch(`https://docs.composio.dev/toolkits/${slug}.md`, { signal: AbortSignal.timeout(8000) });
+    const res = await fetch(`https://docs.composio.dev/toolkits/${slug}.md`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
     if (!res.ok) {
       await res.body?.cancel().catch(() => {});
       return null;
