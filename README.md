@@ -84,7 +84,7 @@ Research corrected my own brief twice: the DocuSign "20 API calls before Go-Live
 The library, the live agent's `submit_guide` tool, the page, the Markdown export and the JSON API all read `lib/schema.ts`. Reaching 100 apps then means running the same pipeline 92 more times.
 
 **8. Own agent loop, plain function calling, not a hosted agent.**
-The loop is about 200 lines (`lib/agent-mistral.ts`). I host it for two reasons. The page streams each search, page and probe to the user. The server audits citations before it saves. The agent has four tools: `web_search` (Mistral's built-in search; the server keeps only the raw results), `open_page` (our server fetches the page, so the "opened" log is exact), `http_probe` and `submit_guide`.
+The loop is about 200 lines (`lib/agent-mistral.ts`). I host it for two reasons. The page shows each search, page and probe to the user as it happens. The server audits citations before it saves. The agent has four tools: `web_search` (Mistral's built-in search; the server keeps only the raw results), `open_page` (our server fetches the page, so the "opened" log is exact), `http_probe` and `submit_guide`.
 
 **9. Composio's answer comes first, and the server reads it.**
 A Composio developer's first question is "do I need my own app at all?". Composio's toolkit page answers it: auth schemes, managed OAuth app yes or no, and the redirect URI to register. The server fetches that page (`lib/composio.ts`) before the model starts. Each guide opens with one of three verdicts: managed app exists (you can skip this today), own app required, or no OAuth app (API key). Each guide ends with the exact redirect URI, a copy-ready `POST /api/v3.1/auth_configs` body, the session line that uses the config, and what breaks on day two. The library sorts "own app required" first.
@@ -139,7 +139,7 @@ POST /api/generate {query}
   -> save (Vercel Blob or disk) -> /g/[slug]
 ```
 
-Events stream to the page over SSE, so the reviewer sees each search, each page and each probe as it happens.
+A live run is a job. The page starts it, then asks for new events every 2 seconds, so the reviewer sees each search, each page and each probe as it happens.
 
 Live runs I tested (22 Dec 2026, all outside the seed library; 9 are saved in `data/live-examples/`):
 
@@ -158,6 +158,16 @@ Live runs I tested (22 Dec 2026, all outside the seed library; 9 are saved in `d
 On the first Xero run the audit earned its place. Xero's docs need JavaScript, the agent opened 1 page, and the server lowered 34 claims from Documented. After I added a fallback page reader, the same run opened 9 of 9 sources and no claim was lowered.
 
 Probe safety: HTTPS only, port 443 only, public hosts only (private and local addresses refused after DNS lookup), redirects not followed, no credentials, 8 probes per run, 9 s timeout.
+
+## What broke in production, and the fix
+
+The first deploy streamed a run over one 2-minute connection. On Vercel about half of those runs were cut off, with no server error. Three things were wrong, and I found them in this order:
+
+1. **Regex text conversion.** Lazy regexes over a whole page can backtrack for minutes. The converter is now one pass (`htmlToText`).
+2. **`fetch` timeouts.** Runs died about 12 seconds after a page open, which is the page timeout. Every outgoing request now goes through a plain HTTPS client with a safe timeout and a size cap (`lib/http.ts`).
+3. **One long stream.** Even a plain one-line-per-second test stream stalled on Vercel. The run is now a job that continues after the response, and the page polls (`app/api/generate/route.ts`).
+
+Vercel sometimes routes a poll to a second server instance that does not know the run. The page keeps polling and reaches the first instance again. In the last 8 runs on this design all 8 finished, and one of them rode through 19 such misses. Shared storage for run state would remove the misses. I have not added it.
 
 ## Limitations
 
