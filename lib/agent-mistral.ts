@@ -64,7 +64,7 @@ async function search(query: string): Promise<{ url: string; title: string; text
           out.push({
             url: String(v.url),
             title: String(v.title ?? ""),
-            text: [v.description, ...(v.snippets ?? [])].filter(Boolean).join(" ").replace(/<[^>]+>/g, "").slice(0, 900),
+            text: [v.description, ...(v.snippets ?? [])].filter(Boolean).join(" ").slice(0, 3000).replace(/<[^<>]{0,300}>/g, "").slice(0, 900),
           });
         }
       }
@@ -73,21 +73,59 @@ async function search(query: string): Promise<{ url: string; title: string; text
   return out.slice(0, 8);
 }
 
-function htmlToText(html: string): string {
-  return html
-    .replace(/<(script|style|noscript|svg|nav|footer|header)[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<\/(p|div|li|h[1-6]|tr|section|br)>/gi, "\n")
-    .replace(/<li[^>]*>/gi, "- ")
-    .replace(/<[^>]+>/g, " ")
+const DROP = ["script", "style", "noscript", "svg", "nav", "footer", "header"];
+const BREAK = new Set(["p", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "section", "br"]);
+
+/**
+ * HTML to text in one pass with no regular expression over the whole page.
+ * The first version used lazy regexes. On a large page with unclosed tags (a bot-check page, for example) they
+ * backtracked for minutes and froze the server, so the stream stopped with no error.
+ */
+function htmlToText(input: string): string {
+  const html = input.slice(0, 600_000);
+  const low = html.toLowerCase();
+  let out = "";
+  let i = 0;
+  while (i < html.length) {
+    const lt = html.indexOf("<", i);
+    if (lt < 0) {
+      out += html.slice(i);
+      break;
+    }
+    out += html.slice(i, lt);
+    const gt = html.indexOf(">", lt + 1);
+    if (gt < 0) break; // unclosed tag: the rest is markup
+    let j = lt + 1;
+    const closing = low[j] === "/";
+    if (closing) j++;
+    let k = j;
+    while (k < gt && /[a-z0-9]/.test(low[k])) k++;
+    const name = low.slice(j, k);
+    if (!closing && DROP.includes(name)) {
+      const end = low.indexOf(`</${name}`, gt + 1);
+      if (end < 0) break; // never closed: drop the rest
+      const endGt = low.indexOf(">", end);
+      i = endGt < 0 ? html.length : endGt + 1;
+      out += " ";
+      continue;
+    }
+    if (closing && BREAK.has(name)) out += "\n";
+    else if (!closing && name === "li") out += "- ";
+    else if (!closing && name === "br") out += "\n";
+    else out += " ";
+    i = gt + 1;
+  }
+  return out
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&rsquo;|&apos;/g, "'")
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n\s*\n+/g, "\n")
-    .trim();
+    .split("\n")
+    .map((l) => l.replace(/[ \t\r\f\v]+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
 }
 
 /** Second try for pages that need JavaScript or block plain fetches: a public reader service renders them to text. */
